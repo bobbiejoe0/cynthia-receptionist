@@ -85,7 +85,7 @@ export class CallSession {
       transcript: [],
       bookingIds: [],
     };
-    this.log("ada", "(greeting) " + "Hello, thanks for calling " + d.profile.name + ". I'm Ada, the virtual receptionist.");
+    this.log("ada", "(greeting) " + "Hello, thanks for calling " + d.profile.name + ". I'm Cynthia, the virtual receptionist.");
     d.stores.calls.upsert(this.record);
   }
 
@@ -324,7 +324,7 @@ export class CallSession {
       const link = this.d.cfg.publicBaseUrl ? ` ${this.d.cfg.publicBaseUrl}/admin#calls` : "";
       await this.d.messenger.sendSms(
         this.ownerPhone,
-        `Ada call summary (${this.d.profile.name}) from ${this.record.from || "unknown"}: ${this.record.summary}`.slice(0, 600) + link,
+        `Cynthia call summary (${this.d.profile.name}) from ${this.record.from || "unknown"}: ${this.record.summary}`.slice(0, 600) + link,
         "owner-summary",
       );
     }

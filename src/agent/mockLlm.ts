@@ -32,7 +32,7 @@ export class RuleBasedLlm implements LlmClient {
     if (!req.tools) {
       // summary request: echo the verified facts the session passes in
       const sys = msgs[0]?.role === "system" ? msgs[0].content : "";
-      return { text: /certainly true: (.*)$/s.exec(sys)?.[1]?.trim() ?? "Call handled by Ada.", toolCalls: [] };
+      return { text: /certainly true: (.*)$/s.exec(sys)?.[1]?.trim() ?? "Call handled by Cynthia.", toolCalls: [] };
     }
 
     if (last.role === "tool") {

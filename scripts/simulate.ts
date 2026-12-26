@@ -1,5 +1,5 @@
 /**
- * Replays a scripted ConversationRelay call against a local Ada server.
+ * Replays a scripted ConversationRelay call against a local Cynthia server.
  *   npm run simulate           -> deterministic rule-based mock LLM (no keys needed)
  *   npm run simulate -- --live -> the real LLM from .env (LLM_BASE_URL / LLM_API_KEY / LLM_MODEL)
  * Twilio is never contacted: SMS go to the in-memory outbox (dry-run).
@@ -16,7 +16,7 @@ if (live && !envCfg.llmApiKey) {
   process.exit(1);
 }
 
-console.log(`Ada ConversationRelay simulator (${live ? `live LLM: ${envCfg.llmModel}` : "mock LLM"})\n`);
+console.log(`Cynthia ConversationRelay simulator (${live ? `live LLM: ${envCfg.llmModel}` : "mock LLM"})\n`);
 const result = await runSimulation({
   log: (l) => console.log(l),
   turnTimeoutMs: live ? 45_000 : 10_000,

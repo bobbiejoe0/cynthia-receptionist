@@ -17,8 +17,8 @@
     </style>
   </defs>
   <rect width="1280" height="720" fill="#f7f5f0"/>
-  <text x="40" y="48" font-size="26" font-weight="800" fill="#1d1f24">Ada AI receptionist: architecture</text>
-  <text x="40" y="74" class="s">Twilio ConversationRelay handles speech-to-text, text-to-speech and barge-in. Ada's server only exchanges text over a WebSocket.</text>
+  <text x="40" y="48" font-size="26" font-weight="800" fill="#1d1f24">Cynthia AI receptionist: architecture</text>
+  <text x="40" y="74" class="s">Twilio ConversationRelay handles speech-to-text, text-to-speech and barge-in. Cynthia's server only exchanges text over a WebSocket.</text>
 
   <!-- Caller -->
   <rect x="40" y="250" width="150" height="110" rx="14" fill="#fff" stroke="#d9d4c8"/>
@@ -46,9 +46,9 @@
   <text x="285" y="495" class="t" font-weight="600">Messaging (SMS) + Calls API</text>
   <text x="285" y="514" class="s">confirmations, alerts, outbound demo</text>
 
-  <!-- Ada server -->
+  <!-- Cynthia server -->
   <rect x="610" y="120" width="380" height="520" rx="18" fill="#e7f4f0" stroke="#9fd3c4"/>
-  <text x="630" y="150" class="h" fill="#0f6e5c">Ada server (Node.js + TypeScript)</text>
+  <text x="630" y="150" class="h" fill="#0f6e5c">Cynthia server (Node.js + TypeScript)</text>
   <rect x="630" y="166" width="340" height="50" rx="10" fill="#fff" stroke="#9fd3c4"/>
   <text x="645" y="188" class="t" font-weight="600">TwiML webhooks</text>
   <text x="645" y="206" class="s">/twilio/voice, /connect-action, /dial-status (signed)</text>

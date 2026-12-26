@@ -1,7 +1,7 @@
 {
-  "name": "ada-receptionist",
+  "name": "cynthia-receptionist",
   "version": "0.1.0",
-  "description": "Ada - an AI phone receptionist for small businesses, built on Twilio ConversationRelay.",
+  "description": "Cynthia - an AI phone receptionist for small businesses, built on Twilio ConversationRelay.",
   "license": "MIT",
   "author": "Testimony Emmanuel",
   "type": "module",

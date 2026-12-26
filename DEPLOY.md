@@ -1,4 +1,4 @@
-# Deploying Ada (comparison and exact steps)
+# Deploying Cynthia (comparison and exact steps)
 
 Nothing here has been deployed for you. Pick one option and follow its steps.
 
@@ -20,7 +20,7 @@ Nothing here has been deployed for you. Pick one option and follow its steps.
 | **Render** | Free web services **sleep after 15 minutes idle** (cold start of about 1 minute). The Starter plan (about $7 a month) is always on. | Yes | Paid disks only | Very low | Free tier is unsuitable for phone calls; Starter works well. |
 | **Railway** | One-time trial credit, then the Hobby plan (about $5 a month, includes usage) | Yes | Yes (volumes) | Very low | Good paid option, simple UI. |
 | **Oracle Cloud Always Free VM + Cloudflare Tunnel** | $0 (Ampere A1 / E2 micro "Always Free") | Yes (through the tunnel) | Yes (VM disk) | Medium (Linux admin) | Only truly free always-on choice. Sign-up can reject some cards. |
-| **Existing VPS (e.g. a DigitalOcean droplet) + Cloudflare Tunnel or Caddy** | Whatever you already pay | Yes | Yes | Medium | Cheapest if you already have a server. Run Ada in Docker next to other apps. |
+| **Existing VPS (e.g. a DigitalOcean droplet) + Cloudflare Tunnel or Caddy** | Whatever you already pay | Yes | Yes | Medium | Cheapest if you already have a server. Run Cynthia in Docker next to other apps. |
 | **Cloudflare Tunnel to your laptop** (`cloudflared tunnel --url`) | $0 | Yes | Yes | Very low | Fine for recording the demo video. Not for judging, since the laptop has to stay on. |
 
 **Recommendation:** use Fly.io (about $3 a month) for the judging window. Use your own VPS with Cloudflare Tunnel if you'd rather not add another provider. Use the laptop tunnel only to record the video.
@@ -35,8 +35,8 @@ iwr https://fly.io/install.ps1 -useb | iex
 fly auth signup            # or: fly auth login   (adds a card)
 
 # 2. From the repo folder: create the app without deploying yet
-cd ada-receptionist
-fly launch --no-deploy --name ada-receptionist --region iad --internal-port 8080
+cd cynthia-receptionist
+fly launch --no-deploy --name cynthia-receptionist --region iad --internal-port 8080
 #   - "Would you like to tweak these settings?"  -> No
 #   - It detects the Dockerfile and writes fly.toml
 
@@ -47,7 +47,7 @@ fly volumes create ada_data --size 1 --region iad
 Edit `fly.toml` so it matches this. The key parts are the mount, and keeping a machine running:
 
 ```toml
-app = "ada-receptionist"
+app = "cynthia-receptionist"
 primary_region = "iad"
 
 [build]
@@ -81,7 +81,7 @@ primary_region = "iad"
 
 ```bash
 # 4. Secrets (never put them in fly.toml)
-fly secrets set PUBLIC_BASE_URL=https://ada-receptionist.fly.dev \
+fly secrets set PUBLIC_BASE_URL=https://cynthia-receptionist.fly.dev \
   TWILIO_ACCOUNT_SID=AC... TWILIO_AUTH_TOKEN=... TWILIO_PHONE_NUMBER=+1... \
   OWNER_PHONE=+234... LLM_API_KEY=gsk_... ADMIN_PASSWORD=... SESSION_SECRET=... \
   DEMO_ACCESS_CODE=... DEMO_ALLOWED_PREFIXES=+1,+44,+234
@@ -92,13 +92,13 @@ fly scale count 1          # exactly one machine: the JSON store is single-insta
 fly logs                   # watch calls live
 ```
 
-Your webhook is `https://ada-receptionist.fly.dev/twilio/voice`. Fly terminates TLS, so `wss://ada-receptionist.fly.dev/relay` works with no extra setup.
+Your webhook is `https://cynthia-receptionist.fly.dev/twilio/voice`. Fly terminates TLS, so `wss://cynthia-receptionist.fly.dev/relay` works with no extra setup.
 
 > Keep exactly **one** machine. The JSON store and the no-double-booking guarantee are per process. Move to Postgres/SQLite-on-LiteFS before scaling out.
 
 ## Option B: Render
 
-1. Push the repo to GitHub (already done: `bobbiejoe0/ada-receptionist`).
+1. Push the repo to GitHub (already done: `bobbiejoe0/cynthia-receptionist`).
 2. https://dashboard.render.com, then **New > Web Service**, then connect the repo.
 3. **Runtime:** Docker (uses the included `Dockerfile`). **Region:** Oregon/Ohio (US) or Frankfurt.
 4. **Instance type: Starter** (the free type sleeps and drops calls).
@@ -108,7 +108,7 @@ Your webhook is `https://ada-receptionist.fly.dev/twilio/voice`. Fly terminates 
 
 ## Option C: Railway
 
-1. https://railway.com, then **New Project > Deploy from GitHub repo**, then pick `ada-receptionist`. It builds the Dockerfile.
+1. https://railway.com, then **New Project > Deploy from GitHub repo**, then pick `cynthia-receptionist`. It builds the Dockerfile.
 2. **Settings > Networking > Generate Domain** gives you `https://<name>.up.railway.app`.
 3. **Variables:** paste your `.env` values (set `PUBLIC_BASE_URL` to the generated domain, `DATA_DIR=/data`).
 4. Right-click the service, then **Attach Volume**, mount path `/data`.
@@ -121,7 +121,7 @@ The tunnel gives you https/wss without opening ports or managing certificates. Y
 ```bash
 # on the server (Ubuntu), as a normal user
 sudo apt-get update && sudo apt-get install -y docker.io git
-git clone https://github.com/bobbiejoe0/ada-receptionist.git && cd ada-receptionist
+git clone https://github.com/bobbiejoe0/cynthia-receptionist.git && cd cynthia-receptionist
 cp .env.example .env && nano .env        # fill in keys; PUBLIC_BASE_URL=https://ada.yourdomain.com
 sudo docker build -t ada .
 sudo docker run -d --name ada --restart unless-stopped --env-file .env \
@@ -144,7 +144,7 @@ EOF
 sudo cloudflared --config ~/.cloudflared/config.yml service install
 ```
 
-Cloudflare Tunnels pass WebSockets through by default. If the VPS already runs other apps, Ada only uses port 8080 on localhost (change the left side of `-p` if that port is taken).
+Cloudflare Tunnels pass WebSockets through by default. If the VPS already runs other apps, Cynthia only uses port 8080 on localhost (change the left side of `-p` if that port is taken).
 
 ## Option E: Quick tunnel from your laptop (for recording the video)
 

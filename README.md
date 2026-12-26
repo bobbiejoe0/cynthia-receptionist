@@ -1,15 +1,15 @@
-# Ada: the AI receptionist that never misses a call
+# Cynthia: the AI receptionist that never misses a call
 
-Ada answers the phone for small businesses (dentists, salons, clinics, repair shops). She greets callers with the business name, answers **only** from the business's own profile (services, prices, hours, location, policies), books appointments into a calendar without double booking, texts the caller a confirmation (with a payment link when a deposit is needed), and hands the call to a person when the caller is upset, asks for someone, or asks something she doesn't know. After every call, the owner gets a short summary by SMS.
+Cynthia answers the phone for small businesses (dentists, salons, clinics, repair shops). She greets callers with the business name, answers **only** from the business's own profile (services, prices, hours, location, policies), books appointments into a calendar without double booking, texts the caller a confirmation (with a payment link when a deposit is needed), and hands the call to a person when the caller is upset, asks for someone, or asks something she doesn't know. After every call, the owner gets a short summary by SMS.
 
 Built for the **Twilio Voice AI Hackathon, Track 1 (Voice AI Agent)** with **Twilio ConversationRelay** and any OpenAI-compatible LLM (Groq by default).
 
 - Demo business: **Oakwood Family Dental** (fictional, Richmond, London). A second profile, **Adunni Hair & Beauty Studio** (fictional, Lekki, Lagos), shows multi-business support with naira prices and a "callback" handover style.
 - Judges can **dial the demo number** or press **"Call me"** on the hosted page.
 
-## What Ada does on a call
+## What Cynthia does on a call
 
-| Caller says | Ada |
+| Caller says | Cynthia |
 | --- | --- |
 | "What time are you open Saturday?" | Answers from the profile hours: "9am to 1pm." |
 | "How much is a check-up?" | Quotes the profile price exactly (£65). An invented price can't get through: a guard swaps any amount that isn't in the profile for "I'll ask the team to confirm that." |
@@ -17,7 +17,7 @@ Built for the **Twilio Voice AI Hackathon, Track 1 (Voice AI Agent)** with **Twi
 | "Do you do Invisalign?" (not in the profile) | Doesn't guess. Transfers to the owner during opening hours, otherwise takes a callback and alerts the owner by SMS. |
 | "Can I speak to a real person?" / "This is ridiculous!" | Escalates at once, without waiting on the LLM. |
 | Starts reading out a card number | Stops them, offers a secure payment link by SMS. The digits are redacted before anything is logged or sent to the LLM. |
-| Interrupts Ada mid-sentence | Ada stops (ConversationRelay barge-in) and remembers only what the caller actually heard. |
+| Interrupts Cynthia mid-sentence | Cynthia stops (ConversationRelay barge-in) and remembers only what the caller actually heard. |
 
 Every call opens with a disclosure that the caller is talking to a virtual assistant and the call is transcribed and may be recorded.
 
@@ -34,7 +34,7 @@ flowchart LR
     DIAL[Dial owner]
     SMS[Messaging + Calls API]
   end
-  subgraph Ada["Ada server (Node.js + TypeScript)"]
+  subgraph Cynthia["Cynthia server (Node.js + TypeScript)"]
     TW[TwiML webhooks<br/>signed requests]
     WS[WebSocket /relay]
     S[CallSession<br/>sentence streaming + guards]
@@ -57,18 +57,18 @@ flowchart LR
 
 **Call flow**
 
-1. A call reaches the Twilio number. Twilio POSTs to `/twilio/voice`; Ada checks the Twilio signature and returns `<Connect><ConversationRelay url="wss://.../relay">` with the greeting, language, speech hints and a per-call HMAC token.
-2. ConversationRelay transcribes the caller and sends `prompt` messages over the WebSocket. Ada builds a system prompt from the business profile (with the current local time), calls the LLM with streaming and tool definitions, and sends the reply back as `text` tokens one sentence at a time, so speech starts before the model has finished.
+1. A call reaches the Twilio number. Twilio POSTs to `/twilio/voice`; Cynthia checks the Twilio signature and returns `<Connect><ConversationRelay url="wss://.../relay">` with the greeting, language, speech hints and a per-call HMAC token.
+2. ConversationRelay transcribes the caller and sends `prompt` messages over the WebSocket. Cynthia builds a system prompt from the business profile (with the current local time), calls the LLM with streaming and tool definitions, and sends the reply back as `text` tokens one sentence at a time, so speech starts before the model has finished.
 3. Every sentence passes deterministic guards first (`src/agent/guards.ts`): money amounts must exist in the profile, card details are refused and redacted, and requests for a person or angry callers trigger handover without involving the model.
 4. Tools (`src/agent/tools.ts`) check availability and book into the calendar (`src/calendar.ts`), which re-checks the slot right before writing, so double booking can't happen. Booking sends an SMS through Twilio Messaging.
-5. For a live transfer Ada says a short line, then sends `{"type":"end","handoffData":...}`. Twilio calls the `<Connect action>` URL, and Ada returns `<Dial>` to the owner. If nobody answers, the caller hears a callback promise and the owner gets an SMS.
-6. When the socket closes, Ada writes the call log (transcript, bookings, outcome) and an LLM summary, and texts the summary to the owner.
+5. For a live transfer Cynthia says a short line, then sends `{"type":"end","handoffData":...}`. Twilio calls the `<Connect action>` URL, and Cynthia returns `<Dial>` to the owner. If nobody answers, the caller hears a callback promise and the owner gets an SMS.
+6. When the socket closes, Cynthia writes the call log (transcript, bookings, outcome) and an LLM summary, and texts the summary to the owner.
 
 ## Quick start (local, no keys needed)
 
 ```bash
-git clone https://github.com/bobbiejoe0/ada-receptionist.git
-cd ada-receptionist
+git clone https://github.com/bobbiejoe0/cynthia-receptionist.git
+cd cynthia-receptionist
 npm install
 npm test            # unit tests + full ConversationRelay WebSocket simulation
 npm run simulate    # watch a scripted call: hours -> booking -> unknown question -> transfer
@@ -87,7 +87,7 @@ Everything is read from `.env`; see [.env.example](.env.example) for the full li
 | Variable | Purpose |
 | --- | --- |
 | `PUBLIC_BASE_URL` | Public https URL of the server. The relay URL becomes `wss://<host>/relay`. |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio credentials and the number Ada answers / texts from. |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio credentials and the number Cynthia answers / texts from. |
 | `OWNER_PHONE` | Receives transfers, callback alerts and summaries. |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible endpoint. Defaults to Groq `llama-3.3-70b-versatile`. |
 | `ADMIN_PASSWORD` | Protects `/admin` (required on a public deployment). |
@@ -95,7 +95,7 @@ Everything is read from `.env`; see [.env.example](.env.example) for the full li
 
 ## Business profiles
 
-A profile is one JSON file in `profiles/` (copied to `data/profiles/` on first run and editable from `/admin`). It holds hours (per weekday, multiple windows), closures, services (duration, price or `null` for "price on consultation", bookable flag, optional payment link), policies, FAQs, booking rules (slot size, notice, days ahead, capacity) and the handover style (`transfer` or `callback`). Ada treats it as the only source of truth.
+A profile is one JSON file in `profiles/` (copied to `data/profiles/` on first run and editable from `/admin`). It holds hours (per weekday, multiple windows), closures, services (duration, price or `null` for "price on consultation", bookable flag, optional payment link), policies, FAQs, booking rules (slot size, notice, days ahead, capacity) and the handover style (`transfer` or `callback`). Cynthia treats it as the only source of truth.
 
 To point a number at a different business, set the voice webhook to `/twilio/voice?profile=lagos-salon`.
 

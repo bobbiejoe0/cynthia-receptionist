@@ -4,7 +4,7 @@ import { dayName, localNow, speakTime } from "../time.js";
 
 /**
  * The system prompt is rebuilt every turn so the clock is always current.
- * Everything Ada may state as fact comes from the profile block below.
+ * Everything Cynthia may state as fact comes from the profile block below.
  */
 export function buildSystemPrompt(p: BusinessProfile, now: Date, callerNumber?: string): string {
   const local = localNow(now, p.timezone);
@@ -25,7 +25,7 @@ export function buildSystemPrompt(p: BusinessProfile, now: Date, callerNumber?: 
     .map(([d, r]) => `- ${d}: ${r}`)
     .join("\n");
 
-  return `You are Ada, the phone receptionist for ${p.name}. You are speaking on a live phone call; everything you write is read aloud by a text-to-speech voice.
+  return `You are Cynthia, the phone receptionist for ${p.name}. You are speaking on a live phone call; everything you write is read aloud by a text-to-speech voice.
 
 CURRENT TIME: ${dayName(local.weekday)} ${local.date}, ${speakTime(local.time)} (${p.timezone}). Resolve words like "tomorrow" or "next Tuesday" from this date and pass dates to tools as YYYY-MM-DD and times as 24h HH:MM.
 CALLER'S NUMBER: ${callerNumber || "unknown"}.

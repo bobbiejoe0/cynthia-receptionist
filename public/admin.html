@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Ada Admin</title>
+  <title>Cynthia Admin</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="wrap">
     <header class="top">
-      <div class="logo"><span class="dot"></span> Ada admin</div>
+      <div class="logo"><span class="dot"></span> Cynthia admin</div>
       <div class="row">
         <select id="profileSel" aria-label="Business"></select>
         <span id="status" class="muted"></span>
@@ -31,7 +31,7 @@
     </section>
 
     <section id="tab-profile" hidden>
-      <p class="muted">Ada answers <b>only</b> from this profile. Edit the JSON and save; the next call uses it. Use <code>"price": null</code> when a price must not be quoted.</p>
+      <p class="muted">Cynthia answers <b>only</b> from this profile. Edit the JSON and save; the next call uses it. Use <code>"price": null</code> when a price must not be quoted.</p>
       <textarea id="profileJson" spellcheck="false" aria-label="Profile JSON"></textarea>
       <div class="row" style="margin-top:10px">
         <button id="saveProfile">Save profile</button>
@@ -41,14 +41,14 @@
     </section>
 
     <section id="tab-sms" hidden>
-      <p class="muted">Every SMS Ada sends (or would send in dry-run mode, before Twilio keys are set).</p>
+      <p class="muted">Every SMS Cynthia sends (or would send in dry-run mode, before Twilio keys are set).</p>
       <div class="table-scroll"><table id="smsTable"></table></div>
     </section>
 
     <section id="tab-test" hidden>
       <div class="card" style="max-width:460px">
         <h2>Call me</h2>
-        <p class="muted">Ada calls this number as the selected business. On a Twilio trial the number must be verified first.</p>
+        <p class="muted">Cynthia calls this number as the selected business. On a Twilio trial the number must be verified first.</p>
         <label for="testPhone">Phone (E.164)</label>
         <input id="testPhone" placeholder="+2348012345678" />
         <div style="margin-top:12px"><button id="callMe">Call me</button></div>
@@ -85,7 +85,7 @@ async function loadCalls() {
         <summary>${esc(new Date(c.startedAt).toLocaleString())} &middot; ${esc(c.from || "unknown")} &middot; <span class="pill ${c.outcome === "handover" || c.outcome === "callback" ? "warn" : ""}">${esc(c.outcome || "in progress")}</span></summary>
         <p><b>Summary:</b> ${esc(c.summary || "(call in progress)")}</p>
         ${c.handover ? `<p><b>Handover:</b> ${esc(c.handover.mode)} &middot; ${esc(c.handover.reason)}</p>` : ""}
-        <div>${c.transcript.map((l) => `<div class="t-${esc(l.role)}"><b>${esc(l.role === "ada" ? "Ada" : l.role === "caller" ? "Caller" : "&middot;")}</b> ${esc(l.text)}</div>`).join("")}</div>
+        <div>${c.transcript.map((l) => `<div class="t-${esc(l.role)}"><b>${esc(l.role === "ada" ? "Cynthia" : l.role === "caller" ? "Caller" : "&middot;")}</b> ${esc(l.text)}</div>`).join("")}</div>
       </details>`).join("")
     : `<p class="muted">No calls yet.</p>`;
 }

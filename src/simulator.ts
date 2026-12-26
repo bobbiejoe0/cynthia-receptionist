@@ -12,7 +12,7 @@ import type { BusinessProfile } from "./types.js";
  * Local ConversationRelay simulator. It plays Twilio's part end to end:
  *   1. POST /twilio/voice like Twilio does when a call arrives, read the TwiML
  *   2. open the WebSocket named in <ConversationRelay url=...> with its <Parameter>s
- *   3. send "setup", then caller "prompt" messages, collecting Ada's "text" tokens
+ *   3. send "setup", then caller "prompt" messages, collecting Cynthia's "text" tokens
  *   4. on "end", POST the handoff to /twilio/connect-action like Twilio would
  * With the rule-based mock LLM it is fully deterministic (used by `npm test`);
  * with --live it talks to the real LLM from .env.
@@ -155,7 +155,7 @@ export async function runSimulation(opts: {
             return spoken.trim();
           }
         }
-        if (Date.now() > deadline) throw new Error(`timed out waiting for Ada to answer "${text}"`);
+        if (Date.now() > deadline) throw new Error(`timed out waiting for Cynthia to answer "${text}"`);
         await new Promise<void>((r) => {
           wake = r;
           setTimeout(r, 200);
@@ -217,7 +217,7 @@ export async function runSimulation(opts: {
     check("Connect action dials the owner", Boolean(connectActionTwiml?.includes("<Dial") && connectActionTwiml.includes(cfg.ownerPhone)));
     check("Call log has transcript and summary", Boolean(callRecord && callRecord.transcript.length >= 6 && callRecord.summary), callRecord?.summary);
     check("Owner gets a post-call summary SMS", outbox.some((m) => m.kind === "owner-summary" && m.to === cfg.ownerPhone));
-    check("Ada never quoted a price", !turns.some((t) => /[£$₦]\s?\d/.test(t.ada)));
+    check("Cynthia never quoted a price", !turns.some((t) => /[£$₦]\s?\d/.test(t.ada)));
 
     return { turns, ended, connectActionTwiml, bookings, outbox, callRecord, checks };
   } finally {

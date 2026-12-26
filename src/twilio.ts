@@ -84,7 +84,7 @@ export class TwilioClient implements Messenger {
     return this.outbox.add(msg);
   }
 
-  /** Outbound call for the "Call me" demo button. Ada runs exactly as on an inbound call. */
+  /** Outbound call for the "Call me" demo button. Cynthia runs exactly as on an inbound call. */
   async callOut(to: string, profileId: string): Promise<{ sid: string }> {
     if (!this.live) throw new Error("Twilio is not configured (set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER)");
     if (!this.cfg.publicBaseUrl.startsWith("https://")) throw new Error("PUBLIC_BASE_URL must be an https URL");

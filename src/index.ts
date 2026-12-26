@@ -6,7 +6,7 @@ const cfg = loadConfig();
 const ada = createApp(cfg);
 const port = await ada.listen();
 
-console.log(`Ada receptionist listening on http://localhost:${port}`);
+console.log(`Cynthia receptionist listening on http://localhost:${port}`);
 console.log(`  demo page:    http://localhost:${port}/`);
 console.log(`  admin page:   http://localhost:${port}/admin${cfg.adminPassword ? " (password protected)" : " (open - local only)"}`);
 if (cfg.publicBaseUrl) {

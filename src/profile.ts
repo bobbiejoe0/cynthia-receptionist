@@ -66,7 +66,7 @@ export function describeHours(p: BusinessProfile): string {
   }).join("\n");
 }
 
-/** Every money amount Ada is allowed to say (used by the price guard). */
+/** Every money amount Cynthia is allowed to say (used by the price guard). */
 export function allowedAmounts(p: BusinessProfile): Set<number> {
   const set = new Set<number>();
   const collect = (text: string) => {

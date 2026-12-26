@@ -1,6 +1,6 @@
-# Twilio setup for Ada (click by click)
+# Twilio setup for Cynthia (click by click)
 
-This guide takes you from no Twilio account to a phone number that rings Ada. Budget about 30 minutes, plus waiting time for any SMS registration.
+This guide takes you from no Twilio account to a phone number that rings Cynthia. Budget about 30 minutes, plus waiting time for any SMS registration.
 
 > Twilio changes its Console layout from time to time. If a menu name below doesn't match, use the search box at the top of the Console. Twilio currently offers a new Console and a "Legacy Console"; both paths are given where they differ.
 
@@ -8,7 +8,7 @@ This guide takes you from no Twilio account to a phone number that rings Ada. Bu
 
 You need:
 
-- Ada deployed at a public **https** URL (see [DEPLOY.md](DEPLOY.md)). Below this is called `https://YOUR-HOST`.
+- Cynthia deployed at a public **https** URL (see [DEPLOY.md](DEPLOY.md)). Below this is called `https://YOUR-HOST`.
 - An LLM key (Groq: https://console.groq.com/keys, free tier available).
 - Your own mobile number in international format (for example `+2348012345678`). This becomes `OWNER_PHONE`.
 
@@ -36,7 +36,7 @@ A trial account is fine for your own testing, but judges won't be able to use it
 | --- | --- |
 | Calls and SMS only to **verified** numbers (up to 5) | The "Call me" button and SMS confirmations only work for numbers you verified yourself. |
 | Voice and SMS **limited to your sign-up country** | Judges abroad may not be able to call or be called. |
-| A trial announcement plays at the start of calls | The first seconds of every call are Twilio's message, not Ada. |
+| A trial announcement plays at the start of calls | The first seconds of every call are Twilio's message, not Cynthia. |
 | Trial ends 30 days after sign-up | The demo stops during judging. |
 
 To upgrade: click the **Trial** banner (or **Upgrade your account**) in the Console, add a card, and add some balance. **$20 is plenty** for the judging period. Rough costs: a US local number is about $1.15 a month; inbound voice is about $0.0085 a minute; ConversationRelay adds a per-minute AI charge (check https://www.twilio.com/en-us/voice/pricing). Set a **usage trigger** under **Monitor > Usage triggers** (for example, alert at $10) so nothing surprises you.
@@ -50,7 +50,7 @@ For testing before you upgrade, verify your own phone: **Phone Numbers > Manage 
 3. Tick **Voice** and **SMS** under capabilities, search, and click **Buy** on a local number.
 4. Copy the number in E.164 format (for example `+14155550123`) into `TWILIO_PHONE_NUMBER` and `DEMO_DISPLAY_NUMBER`.
 
-## 5. Point the number at Ada
+## 5. Point the number at Cynthia
 
 1. **Phone Numbers > Manage > Active numbers**, then click your number.
 2. Under **Voice Configuration**:
@@ -62,7 +62,7 @@ For testing before you upgrade, verify your own phone: **Phone Numbers > Manage 
 
 To answer as the Lagos salon instead, use `https://YOUR-HOST/twilio/voice?profile=lagos-salon`.
 
-You don't configure the WebSocket anywhere in the Console. Ada's TwiML tells Twilio to connect to `wss://YOUR-HOST/relay`, derived from `PUBLIC_BASE_URL`.
+You don't configure the WebSocket anywhere in the Console. Cynthia's TwiML tells Twilio to connect to `wss://YOUR-HOST/relay`, derived from `PUBLIC_BASE_URL`.
 
 ## 6. Fill in `.env` on the server and restart
 
@@ -86,13 +86,13 @@ DEMO_ALLOWED_PREFIXES=+1,+44,+234
 - [ ] AI/ML addendum accepted (step 2)
 - [ ] Server reachable over **https** for the webhook and **wss** (TLS WebSocket) at `/relay`. Plain `ws://` is not accepted.
 - [ ] The host keeps WebSockets open for the whole call (several minutes) and doesn't sleep. Twilio gives up if the webhook takes longer than about 15 seconds, so scale-to-zero hosts with cold starts are a bad fit.
-- [ ] The server replies quickly. Ada streams the first sentence as soon as the LLM produces it.
+- [ ] The server replies quickly. Cynthia streams the first sentence as soon as the LLM produces it.
 - [ ] Optional voice choice: set `TTS_PROVIDER` (`ElevenLabs`, `Google` or `Amazon`) and `TTS_VOICE`. Leaving both blank uses Twilio's default ElevenLabs voice. The language comes from each profile (`en-GB` for Oakwood).
 
 ## 8. Test
 
 1. Open `https://YOUR-HOST/healthz`. It should return `{"ok":true}`.
-2. Call your Twilio number. You should hear: "Hello, thanks for calling Oakwood Family Dental. I'm Ada..."
+2. Call your Twilio number. You should hear: "Hello, thanks for calling Oakwood Family Dental. I'm Cynthia..."
 3. Try: "What time are you open on Saturday?", "Book a check-up next Tuesday at 10am", "Do you do Invisalign?"
 4. Open `https://YOUR-HOST/admin` (log in with any username and your `ADMIN_PASSWORD`) and check **Call log**, **Bookings** and **SMS outbox**.
 5. If something fails: **Monitor > Logs > Calls**, click the call, and look at **Request inspector** and **Error/warning** entries. Common errors:
@@ -100,7 +100,7 @@ DEMO_ALLOWED_PREFIXES=+1,+44,+234
    - **64xxx (ConversationRelay)**: addendum not accepted, `wss` not reachable, or the socket closed. Check the server logs.
    - Silence after the greeting: `LLM_API_KEY` is missing or invalid. The server log shows `LLM error`.
 
-## 9. Let judges reach Ada
+## 9. Let judges reach Cynthia
 
 - **Inbound:** judges dial `TWILIO_PHONE_NUMBER` (shown on the demo page).
 - **Outbound:** judges open `https://YOUR-HOST/`, enter their number (and the access code if you set one), and press **Call me**. The call is capped at `DEMO_CALL_MAX_SECONDS` (240 by default).

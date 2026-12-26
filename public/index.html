@@ -3,34 +3,34 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Ada AI Receptionist</title>
-  <meta name="description" content="Ada answers your business phone, books appointments and hands over to a human when it should. Built on Twilio ConversationRelay." />
+  <title>Cynthia AI Receptionist</title>
+  <meta name="description" content="Cynthia answers your business phone, books appointments and hands over to a human when it should. Built on Twilio ConversationRelay." />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="wrap">
     <header class="top">
-      <div class="logo"><span class="dot"></span> Ada</div>
-      <a href="https://github.com/bobbiejoe0/ada-receptionist">Source on GitHub</a>
+      <div class="logo"><span class="dot"></span> Cynthia</div>
+      <a href="https://github.com/bobbiejoe0/cynthia-receptionist">Source on GitHub</a>
     </header>
 
     <h1>The AI receptionist that never misses a call.</h1>
     <p class="lead">
-      Ada answers the phone for small businesses. She answers questions only from the business's own facts,
+      Cynthia answers the phone for small businesses. She answers questions only from the business's own facts,
       books appointments without double booking, texts a confirmation, and passes the call to a person when it matters.
     </p>
 
     <div class="grid">
       <section class="card">
         <span class="pill">Option 1</span>
-        <h2>Call Ada</h2>
+        <h2>Call Cynthia</h2>
         <div class="big-number" id="dial">Number coming soon</div>
         <p class="muted">You'll reach <b id="biz">Oakwood Family Dental</b>, a fictional practice used for this demo. Calls are transcribed.</p>
       </section>
 
       <section class="card">
         <span class="pill">Option 2</span>
-        <h2>Ada calls you</h2>
+        <h2>Cynthia calls you</h2>
         <form id="callme">
           <label for="phone">Your phone number (international format)</label>
           <input id="phone" name="phone" type="tel" placeholder="+14155550123" autocomplete="tel" required />
@@ -62,13 +62,13 @@
       <h2>How it works</h2>
       <ol class="steps">
         <li>Twilio answers the call and streams it through <b>ConversationRelay</b>, which handles speech recognition, the voice and barge-in.</li>
-        <li>Ada's server receives the caller's words over a WebSocket and asks an LLM (Groq by default) for a short, spoken reply, with tools for availability, booking and handover.</li>
+        <li>Cynthia's server receives the caller's words over a WebSocket and asks an LLM (Groq by default) for a short, spoken reply, with tools for availability, booking and handover.</li>
         <li>Every sentence passes guards before it is spoken: invented prices are blocked, card numbers are refused and redacted, and a request for a person goes straight to the owner.</li>
         <li>Bookings go into the calendar, the caller gets an SMS confirmation (with a payment link if the service needs a deposit), and the owner gets a summary after the call.</li>
       </ol>
     </section>
 
-    <footer>Ada is open source under the MIT licence. Oakwood Family Dental and Adunni Hair &amp; Beauty Studio are fictional demo businesses.</footer>
+    <footer>Cynthia is open source under the MIT licence. Oakwood Family Dental and Adunni Hair &amp; Beauty Studio are fictional demo businesses.</footer>
   </div>
 
 <script>

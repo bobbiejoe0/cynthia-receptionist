@@ -11,7 +11,7 @@ export interface Service {
   name: string;
   description?: string;
   durationMinutes: number;
-  /** Price in the profile currency. null = "price on consultation" (Ada must not quote one). */
+  /** Price in the profile currency. null = "price on consultation" (Cynthia must not quote one). */
   price: number | null;
   /** Optional wording such as "from" or "per arch". */
   priceNote?: string;

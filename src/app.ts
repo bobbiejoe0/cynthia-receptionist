@@ -116,7 +116,7 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     const ownerPhone = p?.handover.ownerPhone || cfg.ownerPhone;
     await ctx.twilio.sendSms(
       ownerPhone,
-      `Ada alert (${p?.name ?? "business"}): missed transfer from ${String(req.query.caller ?? "unknown")}. Please call them back.`,
+      `Cynthia alert (${p?.name ?? "business"}): missed transfer from ${String(req.query.caller ?? "unknown")}. Please call them back.`,
       "owner-alert",
     );
     res.send(sayTwiml("Sorry, nobody could pick up just now. I've passed on your number and someone will call you back soon. Goodbye.", p?.language));
@@ -150,7 +150,7 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     try {
       const call = await ctx.twilio.callOut(to, profileId);
       demoLimiter.record(req.ip ?? "?", to);
-      res.json({ ok: true, sid: call.sid, message: "Calling you now - answer and talk to Ada!" });
+      res.json({ ok: true, sid: call.sid, message: "Calling you now - answer and talk to Cynthia!" });
     } catch (err) {
       res.status(502).json({ error: (err as Error).message });
     }
@@ -166,7 +166,7 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     const [scheme, encoded] = String(req.header("authorization") ?? "").split(" ");
     const pass = scheme === "Basic" && encoded ? Buffer.from(encoded, "base64").toString().split(":").slice(1).join(":") : "";
     if (safeEqual(pass, cfg.adminPassword)) return next();
-    res.set("WWW-Authenticate", 'Basic realm="Ada admin"').status(401).send("Authentication required");
+    res.set("WWW-Authenticate", 'Basic realm="Cynthia admin"').status(401).send("Authentication required");
   };
 
   app.get("/admin", adminAuth, (_req, res) => res.sendFile(path.join(publicDir(), "admin.html")));

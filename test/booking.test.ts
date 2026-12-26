@@ -98,7 +98,7 @@ describe("calendar booking", () => {
   test("capacity > 1 allows parallel bookings up to the limit (salon has 3 stylists)", () => {
     const salon = env.profile("lagos-salon");
     const b = () =>
-      env.calendar.book(salon, { serviceId: "cornrows", date: "2027-01-19", time: "10:00", customerName: "Ada Obi", customerPhone: "+2348000000000" });
+      env.calendar.book(salon, { serviceId: "cornrows", date: "2027-01-19", time: "10:00", customerName: "Cynthia Obi", customerPhone: "+2348000000000" });
     assert.ok(b().ok);
     assert.ok(b().ok);
     assert.ok(b().ok);

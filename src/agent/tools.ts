@@ -170,7 +170,7 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
         return { result: { action: "transferring" }, effect: { kind: "transfer", reason, summary } };
       }
       ctx.onHandover(reason, summary, "callback");
-      const alert = `Ada alert (${p.name}): caller ${ctx.callerNumber || "unknown"} needs a callback. Reason: ${reason}. ${summary}`;
+      const alert = `Cynthia alert (${p.name}): caller ${ctx.callerNumber || "unknown"} needs a callback. Reason: ${reason}. ${summary}`;
       await ctx.messenger.sendSms(ctx.ownerPhone, alert, "owner-alert");
       return {
         result: {

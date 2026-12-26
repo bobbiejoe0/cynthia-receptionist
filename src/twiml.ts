@@ -20,7 +20,7 @@ function attrs(a: Record<string, string | undefined>): string {
 }
 
 export function welcomeGreeting(p: BusinessProfile): string {
-  return `Hello, thanks for calling ${p.name}. I'm Ada, the virtual receptionist. This call is transcribed and may be recorded so we can help you. How can I help today?`;
+  return `Hello, thanks for calling ${p.name}. I'm Cynthia, the virtual receptionist. This call is transcribed and may be recorded so we can help you. How can I help today?`;
 }
 
 /** TwiML that connects the call to our ConversationRelay WebSocket. */
