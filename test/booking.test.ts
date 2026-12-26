@@ -36,8 +36,8 @@ describe("calendar booking", () => {
   });
 
   test("special closures and the booking horizon are enforced", () => {
-    const march = testEnv({}, new Date("2027-03-29T09:00:00Z"));
-    assert.match(march.calendar.availability(oak, checkup, "2027-04-02").reason ?? "", /Good Friday/);
+    const march = testEnv({}, new Date("2027-03-22T09:00:00Z"));
+    assert.match(march.calendar.availability(oak, checkup, "2027-03-26").reason ?? "", /Good Friday/);
     march.cleanup();
     assert.match(env.calendar.availability(oak, checkup, "2027-06-01").reason ?? "", /45 days/);
   });
