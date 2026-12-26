@@ -1,0 +1,167 @@
+{
+  "id": "oakwood-dental",
+  "name": "Oakwood Family Dental",
+  "summary": "A family dental practice in Richmond, London, caring for adults and children, including nervous patients.",
+  "timezone": "Europe/London",
+  "currency": "GBP",
+  "currencySymbol": "£",
+  "phoneDisplay": "020 7946 0527",
+  "address": "3 Oakwood Parade, Richmond, London (fictional demo address)",
+  "website": "https://testy-concepts.pages.dev/oakwood-dental/",
+  "language": "en-GB",
+  "hours": {
+    "mon": [
+      {
+        "open": "08:00",
+        "close": "18:00"
+      }
+    ],
+    "tue": [
+      {
+        "open": "08:00",
+        "close": "18:00"
+      }
+    ],
+    "wed": [
+      {
+        "open": "08:00",
+        "close": "18:00"
+      }
+    ],
+    "thu": [
+      {
+        "open": "08:00",
+        "close": "20:00"
+      }
+    ],
+    "fri": [
+      {
+        "open": "08:00",
+        "close": "18:00"
+      }
+    ],
+    "sat": [
+      {
+        "open": "09:00",
+        "close": "13:00"
+      }
+    ],
+    "sun": []
+  },
+  "closures": {
+    "2027-04-02": "Good Friday bank holiday",
+    "2027-04-05": "Easter Monday bank holiday"
+  },
+  "services": [
+    {
+      "id": "checkup",
+      "name": "Check-up",
+      "description": "Full examination with the dentist, including oral cancer screening. X-rays if needed.",
+      "durationMinutes": 30,
+      "price": 65,
+      "bookable": true
+    },
+    {
+      "id": "hygiene",
+      "name": "Hygiene appointment (scale and polish)",
+      "description": "Professional cleaning with our hygienist.",
+      "durationMinutes": 30,
+      "price": 75,
+      "bookable": true
+    },
+    {
+      "id": "child-checkup",
+      "name": "Children's check-up",
+      "description": "Check-up for children under 16, gentle and fun.",
+      "durationMinutes": 30,
+      "price": 0,
+      "priceNote": "free for under 16s when a parent is a registered patient, otherwise 35 pounds",
+      "bookable": true
+    },
+    {
+      "id": "filling",
+      "name": "White filling",
+      "description": "Tooth-coloured filling or small repair.",
+      "durationMinutes": 60,
+      "price": 120,
+      "priceNote": "from",
+      "bookable": true
+    },
+    {
+      "id": "whitening",
+      "name": "Teeth whitening consultation",
+      "description": "Assessment and shade check before home whitening. The full home whitening course is 295 pounds.",
+      "durationMinutes": 30,
+      "price": 25,
+      "bookable": true,
+      "paymentLink": "https://pay.example.com/oakwood/whitening-deposit"
+    },
+    {
+      "id": "nervous",
+      "name": "Nervous patient consultation",
+      "description": "A longer, unhurried first visit to talk through worries. No treatment unless you want it.",
+      "durationMinutes": 45,
+      "price": 40,
+      "bookable": true
+    },
+    {
+      "id": "emergency",
+      "name": "Emergency appointment",
+      "description": "Same-day slot for pain, swelling or a broken tooth.",
+      "durationMinutes": 30,
+      "price": 95,
+      "bookable": true
+    },
+    {
+      "id": "implants",
+      "name": "Implant consultation",
+      "description": "We refer implant work to a partner clinic. Price on consultation.",
+      "durationMinutes": 30,
+      "price": null,
+      "bookable": false
+    }
+  ],
+  "policies": {
+    "cancellation": "Please give at least 24 hours notice to cancel or move an appointment. Missed appointments may be charged 25 pounds.",
+    "payment": "We take payment at the end of each visit by card, Apple Pay or Google Pay. Deposits are only taken by secure payment link, never over the phone.",
+    "nhs": "We are a private practice. We do not currently offer NHS appointments.",
+    "insurance": "We can give you an itemised receipt to claim back from Denplan, Bupa and most dental insurers. We do not bill insurers directly.",
+    "emergencies": "If you are in pain we keep same-day emergency slots. If you have severe swelling affecting breathing or swallowing, call 999 or go to A&E.",
+    "parking": "Free parking for 2 hours on Oakwood Parade, and the practice is a 6 minute walk from Richmond station.",
+    "accessibility": "Step-free access and a ground-floor surgery are available.",
+    "new_patients": "We are welcoming new patients, adults and children. New patients start with a check-up.",
+    "children": "Children must be accompanied by a parent or guardian."
+  },
+  "faqs": [
+    {
+      "q": "Do you offer sedation?",
+      "a": "We do not offer IV sedation at the practice. For nervous patients we offer longer, gentle appointments and we can refer you for sedation if needed."
+    },
+    {
+      "q": "Who are the dentists?",
+      "a": "Our team includes Dr Amara Okafor and Dr James Whitfield, and hygienist Priya Shah."
+    }
+  ],
+  "booking": {
+    "slotMinutes": 30,
+    "maxDaysAhead": 45,
+    "minNoticeMinutes": 60,
+    "capacity": 1
+  },
+  "handover": {
+    "mode": "transfer",
+    "ownerPhone": "",
+    "ownerLabel": "the practice manager"
+  },
+  "speechHints": [
+    "Oakwood",
+    "check-up",
+    "hygienist",
+    "scale and polish",
+    "whitening",
+    "filling",
+    "Okafor",
+    "Whitfield",
+    "Priya"
+  ]
+}

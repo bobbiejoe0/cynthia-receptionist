@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3b4250"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0f6e5c"/>
+    </marker>
+    <style>
+      .t { font-size: 15px; fill: #1d1f24; }
+      .s { font-size: 12.5px; fill: #4a5060; }
+      .h { font-size: 17px; font-weight: 700; fill: #1d1f24; }
+      .lbl { font-size: 12px; fill: #3b4250; }
+      .lblG { font-size: 12px; fill: #0f6e5c; font-weight: 600; }
+      .ln { stroke: #3b4250; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .lnG { stroke: #0f6e5c; stroke-width: 2.2; fill: none; marker-end: url(#arrG); marker-start: url(#arrG); }
+    </style>
+  </defs>
+  <rect width="1280" height="720" fill="#f7f5f0"/>
+  <text x="40" y="48" font-size="26" font-weight="800" fill="#1d1f24">Ada AI receptionist: architecture</text>
+  <text x="40" y="74" class="s">Twilio ConversationRelay handles speech-to-text, text-to-speech and barge-in. Ada's server only exchanges text over a WebSocket.</text>
+
+  <!-- Caller -->
+  <rect x="40" y="250" width="150" height="110" rx="14" fill="#fff" stroke="#d9d4c8"/>
+  <text x="115" y="290" text-anchor="middle" class="h">Caller</text>
+  <text x="115" y="312" text-anchor="middle" class="s">any phone</text>
+  <text x="115" y="330" text-anchor="middle" class="s">(or judge via</text>
+  <text x="115" y="346" text-anchor="middle" class="s">"Call me" page)</text>
+
+  <!-- Twilio -->
+  <rect x="250" y="120" width="290" height="420" rx="18" fill="#fdecec" stroke="#e8b4b4"/>
+  <text x="270" y="150" class="h" fill="#9b1c1c">Twilio</text>
+  <rect x="270" y="170" width="250" height="70" rx="10" fill="#fff" stroke="#e8b4b4"/>
+  <text x="285" y="198" class="t" font-weight="600">Programmable Voice number</text>
+  <text x="285" y="220" class="s">POST /twilio/voice on each call</text>
+  <rect x="270" y="260" width="250" height="120" rx="10" fill="#fff" stroke="#e8b4b4"/>
+  <text x="285" y="288" class="t" font-weight="600">&lt;Connect&gt;&lt;ConversationRelay&gt;</text>
+  <text x="285" y="310" class="s">speech-to-text (Deepgram/Google)</text>
+  <text x="285" y="328" class="s">text-to-speech (ElevenLabs/Google/Amazon)</text>
+  <text x="285" y="346" class="s">interruptions (barge-in), DTMF</text>
+  <text x="285" y="364" class="s">welcome + recording disclosure</text>
+  <rect x="270" y="400" width="250" height="56" rx="10" fill="#fff" stroke="#e8b4b4"/>
+  <text x="285" y="425" class="t" font-weight="600">&lt;Dial&gt; transfer to owner</text>
+  <text x="285" y="444" class="s">via &lt;Connect action&gt; + HandoffData</text>
+  <rect x="270" y="470" width="250" height="56" rx="10" fill="#fff" stroke="#e8b4b4"/>
+  <text x="285" y="495" class="t" font-weight="600">Messaging (SMS) + Calls API</text>
+  <text x="285" y="514" class="s">confirmations, alerts, outbound demo</text>
+
+  <!-- Ada server -->
+  <rect x="610" y="120" width="380" height="520" rx="18" fill="#e7f4f0" stroke="#9fd3c4"/>
+  <text x="630" y="150" class="h" fill="#0f6e5c">Ada server (Node.js + TypeScript)</text>
+  <rect x="630" y="166" width="340" height="50" rx="10" fill="#fff" stroke="#9fd3c4"/>
+  <text x="645" y="188" class="t" font-weight="600">TwiML webhooks</text>
+  <text x="645" y="206" class="s">/twilio/voice, /connect-action, /dial-status (signed)</text>
+  <rect x="630" y="226" width="340" height="50" rx="10" fill="#fff" stroke="#9fd3c4"/>
+  <text x="645" y="248" class="t" font-weight="600">WebSocket /relay</text>
+  <text x="645" y="266" class="s">setup, prompt, interrupt, dtmf in; text, end out</text>
+  <rect x="630" y="286" width="340" height="110" rx="10" fill="#fff" stroke="#0f6e5c" stroke-width="1.6"/>
+  <text x="645" y="308" class="t" font-weight="600">CallSession</text>
+  <text x="645" y="328" class="s">streams the reply sentence by sentence</text>
+  <text x="645" y="346" class="s">guards: no invented prices, no card details,</text>
+  <text x="645" y="364" class="s">instant escalation for "a person" / upset caller</text>
+  <text x="645" y="382" class="s">barge-in trims history to what was heard</text>
+  <rect x="630" y="406" width="340" height="66" rx="10" fill="#fff" stroke="#9fd3c4"/>
+  <text x="645" y="428" class="t" font-weight="600">Tools</text>
+  <text x="645" y="447" class="s">get_availability, book_appointment,</text>
+  <text x="645" y="464" class="s">handover (transfer or callback), end_call</text>
+  <rect x="630" y="482" width="165" height="70" rx="10" fill="#fff" stroke="#9fd3c4"/>
+  <text x="645" y="504" class="t" font-weight="600">Calendar</text>
+  <text x="645" y="522" class="s">slots, capacity,</text>
+  <text x="645" y="539" class="s">no double booking</text>
+  <rect x="805" y="482" width="165" height="70" rx="10" fill="#fff" stroke="#9fd3c4"/>
+  <text x="820" y="504" class="t" font-weight="600">JSON store</text>
+  <text x="820" y="522" class="s">profiles, bookings,</text>
+  <text x="820" y="539" class="s">calls, SMS outbox</text>
+  <rect x="630" y="562" width="340" height="60" rx="10" fill="#fff" stroke="#9fd3c4"/>
+  <text x="645" y="586" class="t" font-weight="600">Web pages</text>
+  <text x="645" y="606" class="s">/admin: profile editor, bookings, call log + summaries</text>
+
+  <!-- Right side -->
+  <rect x="1050" y="250" width="200" height="110" rx="14" fill="#fff" stroke="#d9d4c8"/>
+  <text x="1150" y="285" text-anchor="middle" class="h">LLM</text>
+  <text x="1150" y="307" text-anchor="middle" class="s">OpenAI-compatible API</text>
+  <text x="1150" y="325" text-anchor="middle" class="s">Groq llama-3.3-70b</text>
+  <text x="1150" y="343" text-anchor="middle" class="s">(streaming + tools)</text>
+
+  <rect x="1050" y="120" width="200" height="90" rx="14" fill="#fff" stroke="#d9d4c8"/>
+  <text x="1150" y="152" text-anchor="middle" class="h">Business profile</text>
+  <text x="1150" y="174" text-anchor="middle" class="s">services, prices, hours,</text>
+  <text x="1150" y="192" text-anchor="middle" class="s">policies: the only facts</text>
+
+  <rect x="1050" y="470" width="200" height="110" rx="14" fill="#fff" stroke="#d9d4c8"/>
+  <text x="1150" y="505" text-anchor="middle" class="h">Business owner</text>
+  <text x="1150" y="527" text-anchor="middle" class="s">live transfers,</text>
+  <text x="1150" y="545" text-anchor="middle" class="s">callback alerts,</text>
+  <text x="1150" y="563" text-anchor="middle" class="s">post-call summary SMS</text>
+
+  <!-- Arrows -->
+  <path d="M190 290 L268 205" class="ln"/>
+  <text x="196" y="236" class="lbl">dials</text>
+  <path d="M190 320 L268 320" class="lnG"/>
+  <text x="200" y="312" class="lblG">audio</text>
+  <path d="M520 205 L628 191" class="ln"/>
+  <text x="535" y="186" class="lbl">webhook</text>
+  <path d="M520 300 L628 251" class="lnG"/>
+  <text x="532" y="318" class="lblG">WebSocket</text><text x="532" y="333" class="lblG">(text only)</text>
+  <path d="M970 330 L1048 310" class="lnG"/>
+  <text x="992" y="348" class="lblG">chat + tools</text>
+  <path d="M1050 180 L972 296" class="ln" stroke-dasharray="5 4"/>
+  <text x="1000" y="236" class="lbl">system prompt</text>
+  <path d="M628 440 L522 428" class="ln"/>
+  <text x="532" y="458" class="lbl">end + handoff</text>
+  <path d="M628 520 L522 500" class="ln"/>
+  <text x="540" y="535" class="lbl">REST</text>
+  <path d="M395 540 L395 672 L1150 672 L1150 582" class="ln"/>
+  <text x="700" y="664" class="lbl">transfer call / alert + summary SMS to owner</text>
+  <path d="M270 500 C 160 520, 120 420, 115 362" class="ln"/>
+  <text x="110" y="470" class="lbl">SMS confirmation</text>
+  <text x="110" y="486" class="lbl">+ payment link</text>
+</svg>

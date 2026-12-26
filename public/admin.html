@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ada Admin</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="logo"><span class="dot"></span> Ada admin</div>
+      <div class="row">
+        <select id="profileSel" aria-label="Business"></select>
+        <span id="status" class="muted"></span>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="calls" class="active">Call log</button>
+      <button data-tab="bookings">Bookings</button>
+      <button data-tab="profile">Business profile</button>
+      <button data-tab="sms">SMS outbox</button>
+      <button data-tab="test">Test call</button>
+    </nav>
+
+    <section id="tab-calls"></section>
+
+    <section id="tab-bookings" hidden>
+      <div class="table-scroll"><table id="bookingsTable"></table></div>
+    </section>
+
+    <section id="tab-profile" hidden>
+      <p class="muted">Ada answers <b>only</b> from this profile. Edit the JSON and save; the next call uses it. Use <code>"price": null</code> when a price must not be quoted.</p>
+      <textarea id="profileJson" spellcheck="false" aria-label="Profile JSON"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="saveProfile">Save profile</button>
+        <button class="secondary" id="reloadProfile">Discard changes</button>
+      </div>
+      <div id="profileMsg" class="msg" role="status"></div>
+    </section>
+
+    <section id="tab-sms" hidden>
+      <p class="muted">Every SMS Ada sends (or would send in dry-run mode, before Twilio keys are set).</p>
+      <div class="table-scroll"><table id="smsTable"></table></div>
+    </section>
+
+    <section id="tab-test" hidden>
+      <div class="card" style="max-width:460px">
+        <h2>Call me</h2>
+        <p class="muted">Ada calls this number as the selected business. On a Twilio trial the number must be verified first.</p>
+        <label for="testPhone">Phone (E.164)</label>
+        <input id="testPhone" placeholder="+2348012345678" />
+        <div style="margin-top:12px"><button id="callMe">Call me</button></div>
+        <div id="callMsg" class="msg" role="status"></div>
+      </div>
+    </section>
+  </div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const api = async (path, opts = {}) => {
+  const r = await fetch("/api/admin" + path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || (j.errors || []).join("; ") || r.statusText), { body: j });
+  return j;
+};
+let profileId = "";
+
+document.querySelectorAll("#tabs button").forEach((b) =>
+  b.addEventListener("click", () => {
+    document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("active", x === b));
+    document.querySelectorAll("section[id^=tab-]").forEach((s) => (s.hidden = s.id !== "tab-" + b.dataset.tab));
+    location.hash = b.dataset.tab;
+    refresh();
+  }),
+);
+
+async function loadCalls() {
+  const calls = (await api("/calls")).filter((c) => !profileId || c.profileId === profileId);
+  $("tab-calls").innerHTML = calls.length
+    ? calls.map((c) => `
+      <details>
+        <summary>${esc(new Date(c.startedAt).toLocaleString())} &middot; ${esc(c.from || "unknown")} &middot; <span class="pill ${c.outcome === "handover" || c.outcome === "callback" ? "warn" : ""}">${esc(c.outcome || "in progress")}</span></summary>
+        <p><b>Summary:</b> ${esc(c.summary || "(call in progress)")}</p>
+        ${c.handover ? `<p><b>Handover:</b> ${esc(c.handover.mode)} &middot; ${esc(c.handover.reason)}</p>` : ""}
+        <div>${c.transcript.map((l) => `<div class="t-${esc(l.role)}"><b>${esc(l.role === "ada" ? "Ada" : l.role === "caller" ? "Caller" : "&middot;")}</b> ${esc(l.text)}</div>`).join("")}</div>
+      </details>`).join("")
+    : `<p class="muted">No calls yet.</p>`;
+}
+
+async function loadBookings() {
+  const list = await api("/bookings" + (profileId ? "?profile=" + encodeURIComponent(profileId) : ""));
+  $("bookingsTable").innerHTML = `<tr><th>Date</th><th>Time</th><th>Service</th><th>Name</th><th>Phone</th><th>Status</th><th></th></tr>` +
+    (list.map((b) => `<tr><td>${esc(b.date)}</td><td>${esc(b.time)}</td><td>${esc(b.serviceName)}</td><td>${esc(b.customerName)}</td><td>${esc(b.customerPhone)}</td>
+      <td>${esc(b.status)}</td><td>${b.status === "confirmed" ? `<button class="secondary" data-cancel="${esc(b.id)}">Cancel</button>` : ""}</td></tr>`).join("") ||
+      `<tr><td colspan="7" class="muted">No bookings yet.</td></tr>`);
+  document.querySelectorAll("[data-cancel]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      if (!confirm("Cancel this booking?")) return;
+      await api(`/bookings/${btn.dataset.cancel}/cancel`, { method: "POST" });
+      loadBookings();
+    }),
+  );
+}
+
+async function loadProfile() {
+  if (!profileId) return;
+  $("profileJson").value = JSON.stringify(await api("/profiles/" + profileId), null, 2);
+  $("profileMsg").textContent = "";
+}
+
+async function loadSms() {
+  const list = await api("/outbox");
+  $("smsTable").innerHTML = `<tr><th>When</th><th>To</th><th>Kind</th><th>Status</th><th>Message</th></tr>` +
+    (list.map((m) => `<tr><td>${esc(new Date(m.at).toLocaleString())}</td><td>${esc(m.to)}</td><td>${esc(m.kind)}</td><td>${esc(m.status)}${m.error ? " (" + esc(m.error) + ")" : ""}</td><td>${esc(m.body)}</td></tr>`).join("") ||
+      `<tr><td colspan="5" class="muted">Nothing sent yet.</td></tr>`);
+}
+
+function refresh() {
+  const tab = document.querySelector("#tabs button.active").dataset.tab;
+  ({ calls: loadCalls, bookings: loadBookings, profile: loadProfile, sms: loadSms }[tab] || (() => {}))().catch((e) => console.error(e));
+}
+
+$("saveProfile").addEventListener("click", async () => {
+  try {
+    const body = JSON.parse($("profileJson").value);
+    await api("/profiles/" + profileId, { method: "PUT", body: JSON.stringify(body) });
+    $("profileMsg").className = "msg ok";
+    $("profileMsg").textContent = "Saved. The next call will use this profile.";
+  } catch (e) {
+    $("profileMsg").className = "msg err";
+    $("profileMsg").textContent = e instanceof SyntaxError ? "That isn't valid JSON: " + e.message : e.message;
+  }
+});
+$("reloadProfile").addEventListener("click", loadProfile);
+$("callMe").addEventListener("click", async () => {
+  $("callMsg").className = "msg";
+  $("callMsg").textContent = "Calling...";
+  try {
+    const r = await api("/call-me", { method: "POST", body: JSON.stringify({ phone: $("testPhone").value.trim(), profile: profileId }) });
+    $("callMsg").className = "msg ok";
+    $("callMsg").textContent = "Call placed (" + r.sid + "). Answer your phone.";
+  } catch (e) {
+    $("callMsg").className = "msg err";
+    $("callMsg").textContent = e.message;
+  }
+});
+$("profileSel").addEventListener("change", () => { profileId = $("profileSel").value; refresh(); });
+
+(async () => {
+  const [profiles, status] = await Promise.all([api("/profiles"), api("/status")]);
+  for (const p of profiles) {
+    const o = document.createElement("option");
+    o.value = p.id; o.textContent = p.name;
+    $("profileSel").appendChild(o);
+  }
+  profileId = status.defaultProfile && profiles.some((p) => p.id === status.defaultProfile) ? status.defaultProfile : profiles[0]?.id || "";
+  $("profileSel").value = profileId;
+  $("status").textContent = `Twilio: ${status.twilio ? "on" : "dry-run"} · LLM: ${status.llm ? status.llmModel : "no key"} · live calls: ${status.activeCalls}`;
+  const tab = location.hash.slice(1);
+  const btn = document.querySelector(`#tabs button[data-tab="${tab}"]`);
+  if (btn) btn.click(); else refresh();
+  setInterval(() => { if (!document.hidden && document.querySelector("#tabs button.active").dataset.tab !== "profile") refresh(); }, 5000);
+})();
+</script>
+</body>
+</html>

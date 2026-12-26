@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ada AI Receptionist</title>
+  <meta name="description" content="Ada answers your business phone, books appointments and hands over to a human when it should. Built on Twilio ConversationRelay." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="logo"><span class="dot"></span> Ada</div>
+      <a href="https://github.com/bobbiejoe0/ada-receptionist">Source on GitHub</a>
+    </header>
+
+    <h1>The AI receptionist that never misses a call.</h1>
+    <p class="lead">
+      Ada answers the phone for small businesses. She answers questions only from the business's own facts,
+      books appointments without double booking, texts a confirmation, and passes the call to a person when it matters.
+    </p>
+
+    <div class="grid">
+      <section class="card">
+        <span class="pill">Option 1</span>
+        <h2>Call Ada</h2>
+        <div class="big-number" id="dial">Number coming soon</div>
+        <p class="muted">You'll reach <b id="biz">Oakwood Family Dental</b>, a fictional practice used for this demo. Calls are transcribed.</p>
+      </section>
+
+      <section class="card">
+        <span class="pill">Option 2</span>
+        <h2>Ada calls you</h2>
+        <form id="callme">
+          <label for="phone">Your phone number (international format)</label>
+          <input id="phone" name="phone" type="tel" placeholder="+14155550123" autocomplete="tel" required />
+          <label for="profile">Demo business</label>
+          <select id="profile" name="profile"></select>
+          <div id="codeRow" hidden>
+            <label for="code">Access code (from the Devpost page)</label>
+            <input id="code" name="code" autocomplete="off" />
+          </div>
+          <div style="margin-top:14px"><button id="go" type="submit">Call me now</button></div>
+          <div id="out" class="msg" role="status"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Things to try</h2>
+        <ul class="tries">
+          <li>"What time are you open on Saturday?"</li>
+          <li>"How much is a check-up?"</li>
+          <li>"Can I book a hygiene appointment on Thursday evening?"</li>
+          <li>"Do you do Invisalign?" (not in her facts, so she hands over)</li>
+          <li>"Can I speak to a real person?"</li>
+          <li>Interrupt her mid-sentence. She stops and listens.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li>Twilio answers the call and streams it through <b>ConversationRelay</b>, which handles speech recognition, the voice and barge-in.</li>
+        <li>Ada's server receives the caller's words over a WebSocket and asks an LLM (Groq by default) for a short, spoken reply, with tools for availability, booking and handover.</li>
+        <li>Every sentence passes guards before it is spoken: invented prices are blocked, card numbers are refused and redacted, and a request for a person goes straight to the owner.</li>
+        <li>Bookings go into the calendar, the caller gets an SMS confirmation (with a payment link if the service needs a deposit), and the owner gets a summary after the call.</li>
+      </ol>
+    </section>
+
+    <footer>Ada is open source under the MIT licence. Oakwood Family Dental and Adunni Hair &amp; Beauty Studio are fictional demo businesses.</footer>
+  </div>
+
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id);
+  let info = {};
+  try { info = await (await fetch("/api/demo/info")).json(); } catch {}
+  if (info.dialIn) $("dial").textContent = info.dialIn;
+  if (info.business) $("biz").textContent = info.business;
+  for (const p of info.profiles || []) {
+    const o = document.createElement("option");
+    o.value = p.id; o.textContent = p.name;
+    $("profile").appendChild(o);
+  }
+  $("codeRow").hidden = !info.needsCode;
+  if (!info.callMeEnabled) {
+    $("go").disabled = true;
+    $("out").textContent = "Outbound calling isn't switched on for this deployment yet.";
+  }
+  $("callme").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("go").disabled = true;
+    $("out").className = "msg";
+    $("out").textContent = "Placing the call...";
+    try {
+      const r = await fetch("/api/demo/call", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: $("phone").value, profile: $("profile").value, code: $("code").value }),
+      });
+      const j = await r.json();
+      $("out").className = "msg " + (r.ok ? "ok" : "err");
+      $("out").textContent = r.ok ? j.message : j.error;
+    } catch {
+      $("out").className = "msg err";
+      $("out").textContent = "Network error. Please try again.";
+    } finally {
+      setTimeout(() => ($("go").disabled = false), 5000);
+    }
+  });
+})();
+</script>
+</body>
+</html>

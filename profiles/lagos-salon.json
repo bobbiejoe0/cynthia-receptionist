@@ -1,0 +1,44 @@
+{
+  "id": "lagos-salon",
+  "name": "Adunni Hair & Beauty Studio",
+  "summary": "A hair and beauty studio in Lekki, Lagos, for braids, wigs, natural hair care, nails and makeup.",
+  "timezone": "Africa/Lagos",
+  "currency": "NGN",
+  "currencySymbol": "₦",
+  "phoneDisplay": "(fictional demo business)",
+  "address": "Admiralty Way, Lekki Phase 1, Lagos (fictional demo address)",
+  "language": "en-US",
+  "hours": {
+    "mon": [],
+    "tue": [{ "open": "09:00", "close": "19:00" }],
+    "wed": [{ "open": "09:00", "close": "19:00" }],
+    "thu": [{ "open": "09:00", "close": "19:00" }],
+    "fri": [{ "open": "09:00", "close": "20:00" }],
+    "sat": [{ "open": "08:00", "close": "20:00" }],
+    "sun": [{ "open": "13:00", "close": "18:00" }]
+  },
+  "closures": {},
+  "services": [
+    { "id": "knotless", "name": "Knotless braids (medium, waist length)", "durationMinutes": 300, "price": 45000, "priceNote": "from", "bookable": true, "paymentLink": "https://pay.example.com/adunni/deposit" },
+    { "id": "cornrows", "name": "Cornrows (all back)", "durationMinutes": 90, "price": 12000, "bookable": true },
+    { "id": "wig-install", "name": "Frontal wig install", "durationMinutes": 120, "price": 25000, "bookable": true, "paymentLink": "https://pay.example.com/adunni/deposit" },
+    { "id": "silk-press", "name": "Silk press on natural hair", "durationMinutes": 120, "price": 20000, "bookable": true },
+    { "id": "wash-treat", "name": "Wash and deep conditioning treatment", "durationMinutes": 60, "price": 8000, "bookable": true },
+    { "id": "gel-nails", "name": "Gel manicure", "durationMinutes": 60, "price": 10000, "bookable": true },
+    { "id": "bridal-makeup", "name": "Bridal makeup", "durationMinutes": 120, "price": null, "description": "Priced after a consultation with our lead artist.", "bookable": false }
+  ],
+  "policies": {
+    "deposit": "Braids and wig installs need a 50 percent deposit by payment link to secure the slot. We never take card details over the phone.",
+    "lateness": "If you are more than 30 minutes late we may need to reschedule.",
+    "hair": "Braiding hair is included in braid prices. Bring your own wig for installs.",
+    "payment": "We accept bank transfer, POS card payment and cash at the studio.",
+    "cancellation": "Deposits are refundable with 48 hours notice.",
+    "parking": "There is parking in front of the plaza."
+  },
+  "faqs": [
+    { "q": "Do you do home service?", "a": "Yes, for bridal and group bookings only, and the price is agreed with the manager." }
+  ],
+  "booking": { "slotMinutes": 60, "maxDaysAhead": 30, "minNoticeMinutes": 120, "capacity": 3 },
+  "handover": { "mode": "callback", "ownerPhone": "", "ownerLabel": "the studio manager" },
+  "speechHints": ["knotless", "cornrows", "frontal", "silk press", "gel", "Lekki", "Adunni"]
+}
