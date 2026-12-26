@@ -71,6 +71,7 @@ export class CallSession {
   private spokenThisTurn = "";
   private lastAssistantIdx = -1;
   private turnActive = false;
+  private errorAlertSent = false;
   /** Resolves when the current turn has finished (used by tests / simulator). */
   idle: Promise<void> = Promise.resolve();
 
@@ -239,12 +240,15 @@ export class CallSession {
     } catch (err) {
       if (signal.aborted) throw Object.assign(new Error("aborted"), { name: "AbortError" });
       console.error("[session] LLM error:", (err as Error).message);
-      const outcome = await runTool(
-        "handover",
-        JSON.stringify({ reason: "other", summary: `Assistant error while caller said: "${text}"` }),
-        { ...this.toolContext(), canTransfer: () => false },
-      );
-      void outcome;
+      // Alert the owner once per call, not on every failed turn.
+      if (!this.errorAlertSent) {
+        this.errorAlertSent = true;
+        await runTool(
+          "handover",
+          JSON.stringify({ reason: "other", summary: `Assistant error while caller said: "${text}"` }),
+          { ...this.toolContext(), canTransfer: () => false },
+        );
+      }
       this.speak(ERROR_LINE);
       this.pushAssistant(ERROR_LINE);
       this.finishSpeech();

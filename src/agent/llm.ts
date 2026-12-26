@@ -44,6 +44,8 @@ export class OpenAICompatibleLlm implements LlmClient {
   ) {}
 
   async complete(req: LlmRequest): Promise<LlmResponse> {
+    // No key configured: fail fast (no network round trip); the call falls back to the polite callback path.
+    if (!this.opts.apiKey) throw new Error("LLM_API_KEY is not set");
     const body: Record<string, unknown> = {
       model: this.opts.model,
       messages: req.messages,

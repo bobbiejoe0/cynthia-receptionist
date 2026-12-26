@@ -16,7 +16,7 @@ if (cfg.publicBaseUrl) {
   console.log("  PUBLIC_BASE_URL is not set - Twilio cannot reach this server yet (see DEPLOY.md).");
 }
 if (!twilioConfigured(cfg)) console.log("  Twilio credentials missing - SMS runs in dry-run mode (see data/outbox.json).");
-if (!cfg.llmApiKey) console.log("  LLM_API_KEY missing - calls will fall back to the error/handover path.");
+if (!cfg.llmApiKey) console.log("  LLM_API_KEY missing - callers hear the greeting, then a polite callback message (owner alerted once per call).");
 
 const shutdown = () => ada.close().then(() => process.exit(0));
 process.on("SIGINT", shutdown);
