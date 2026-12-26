@@ -238,7 +238,7 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     ctx,
     listen(port = cfg.port): Promise<number> {
       return new Promise((resolve) => {
-        server.listen(port, () => {
+        server.listen(port, cfg.host || undefined, () => {
           const addr = server.address();
           resolve(typeof addr === "object" && addr ? addr.port : port);
         });

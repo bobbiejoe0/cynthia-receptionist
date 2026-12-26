@@ -18,6 +18,8 @@ function int(name: string, fallback: number): number {
 
 export interface AppConfig {
   port: number;
+  /** Interface to bind (blank = all). Use 127.0.0.1 behind a reverse proxy. */
+  host: string;
   /** Public https base URL, e.g. https://ada.example.com (no trailing slash). */
   publicBaseUrl: string;
   dataDir: string;
@@ -59,6 +61,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
   const root = process.cwd();
   const cfg: AppConfig = {
     port: int("PORT", 8080),
+    host: env("HOST", ""),
     publicBaseUrl: env("PUBLIC_BASE_URL", "").replace(/\/+$/, ""),
     dataDir: path.resolve(root, env("DATA_DIR", "data")),
     profilesDir: path.resolve(root, env("PROFILES_DIR", "profiles")),
