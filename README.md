@@ -140,3 +140,8 @@ test/               node:test suites
 ## License
 
 [MIT](LICENSE) © 2026 Testimony Emmanuel
+
+## Contributors
+
+- **bobbiejoe0**: author and maintainer
+- **Claude Code (Anthropic)**: AI coding assistant used during development
