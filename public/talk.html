@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Talk to Cynthia</title>
+  <meta name="description" content="Talk to Cynthia, an AI receptionist, right in your browser. No phone call needed." />
+  <style>
+    :root { --bg:#0f1424; --card:#182036; --text:#eef1f8; --muted:#a9b4d4; --brand:#1f9d6a; --brand2:#1f6f5c; --user:#2b3455; --warn:#c9842b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--text); }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 2rem; margin: 8px 0 4px; }
+    p.lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+    select, input[type=text] { background:var(--card); color:var(--text); border:1px solid #2c3760; border-radius:10px; padding:10px 12px; font-size:1rem; }
+    input[type=text] { flex:1; min-width: 0; }
+    button { border:0; border-radius:12px; padding:12px 18px; font-size:1rem; font-weight:600; cursor:pointer; }
+    #call { background:var(--brand); color:#fff; }
+    #call.on { background:#c0392b; }
+    #mic { background:var(--card); color:var(--text); border:1px solid #2c3760; }
+    #mic.listening { background:var(--warn); color:#111; }
+    #send { background:var(--card); color:var(--text); border:1px solid #2c3760; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    #log { background:var(--card); border-radius:16px; padding:14px; min-height:260px; display:flex; flex-direction:column; gap:10px; }
+    .msg { padding:12px 14px; border-radius:14px; max-width:85%; line-height:1.45; white-space:pre-wrap; }
+    .cyn { background:var(--brand2); align-self:flex-start; }
+    .you { background:var(--user); align-self:flex-end; }
+    .sys { color:var(--muted); font-size:.9rem; align-self:center; text-align:center; }
+    .sms { background:#fff; color:#111; align-self:flex-start; font-size:.92rem; border-left:4px solid var(--brand); }
+    .sms b { display:block; font-size:.8rem; color:#555; margin-bottom:4px; text-transform:uppercase; letter-spacing:.04em; }
+    .note { color:var(--muted); font-size:.85rem; margin-top:14px; line-height:1.5; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Talk to Cynthia</h1>
+  <p class="lead">Cynthia is an AI receptionist. Speak to her (or type) as if you were calling the business: ask about opening hours or prices, book an appointment, or ask for a person.</p>
+
+  <div class="row">
+    <label for="biz">Business</label>
+    <select id="biz"></select>
+    <label for="voice">Voice</label>
+    <select id="voice">
+      <option value="libby" selected>Libby (soft, British)</option>
+      <option value="sonia">Sonia (British)</option>
+      <option value="ava">Ava (American)</option>
+      <option value="ezinne">Ezinne (Nigerian)</option>
+    </select>
+    <button id="call">Start call</button>
+  </div>
+
+  <div id="log" aria-live="polite"><div class="sys">Press "Start call". Your browser will ask to use the microphone.</div></div>
+
+  <div class="row" style="margin-top:12px">
+    <button id="mic" disabled title="Hold to talk, or click to start and stop">🎤 Talk</button>
+    <input id="text" type="text" placeholder="Or type what you'd say…" disabled maxlength="300" />
+    <button id="send" disabled>Send</button>
+  </div>
+
+  <p class="note">Voice uses your browser's own speech recognition and voice (works best in Chrome or Edge). Text messages Cynthia would send (booking confirmations, alerts to the owner) are shown here instead of being sent. Demo businesses are fictional.</p>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const voiceSel = $("voice"), log = $("log"), callBtn = $("call"), micBtn = $("mic"), textIn = $("text"), sendBtn = $("send"), biz = $("biz");
+  let ws = null, cynBubble = null, cynText = "", speaking = false, spokenUpTo = 0;
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = Rec ? new Rec() : null;
+  let listening = false;
+
+  fetch("/api/demo/info").then(r => r.json()).then(info => {
+    for (const p of info.profiles || []) {
+      const o = document.createElement("option"); o.value = p.id; o.textContent = p.name;
+      if (p.name === info.business) o.selected = true;
+      biz.appendChild(o);
+    }
+  }).catch(() => {});
+
+  function add(cls, text, label) {
+    const d = document.createElement("div");
+    d.className = "msg " + cls;
+    if (label) { const b = document.createElement("b"); b.textContent = label; d.appendChild(b); }
+    d.appendChild(document.createTextNode(text));
+    log.appendChild(d); log.scrollTop = log.scrollHeight;
+    d.scrollIntoView({ block: "end" });
+    return d;
+  }
+  function sys(text) { const d = document.createElement("div"); d.className = "sys"; d.textContent = text; log.appendChild(d); d.scrollIntoView({ block: "end" }); }
+
+  // Natural neural voice from the server; the browser voice is only a fallback.
+  const audioQueue = []; let current = null;
+  function playNext() {
+    if (current || !audioQueue.length) { speaking = !!current; return; }
+    current = audioQueue.shift(); speaking = true;
+    current.onended = current.onerror = () => { current = null; playNext(); };
+    current.play().catch(() => { current = null; playNext(); });
+  }
+  function stopAudio() { audioQueue.length = 0; if (current) { current.pause(); current = null; } speaking = false; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+  function speak(text) {
+    if (!text.trim()) return;
+    const a = new Audio(`/api/tts?voice=${encodeURIComponent(voiceSel.value)}&text=${encodeURIComponent(text.trim())}`);
+    a.onerror = () => browserSpeak(text);
+    audioQueue.push(a); playNext();
+  }
+  function browserSpeak(text) {
+    if (!("speechSynthesis" in window) || !text.trim()) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const voices = speechSynthesis.getVoices();
+    u.voice = voices.find(v => /en-GB/i.test(v.lang) && /female|Sonia|Libby|Hazel|Google UK English Female/i.test(v.name)) || voices.find(v => /^en/i.test(v.lang)) || null;
+    u.rate = 1.02;
+    u.onstart = () => { speaking = true; };
+    u.onend = () => { speaking = speechSynthesis.speaking; };
+    speechSynthesis.speak(u);
+  }
+
+  function setInCall(on) {
+    callBtn.textContent = on ? "End call" : "Start call";
+    callBtn.classList.toggle("on", on);
+    micBtn.disabled = !on || !rec; textIn.disabled = !on; sendBtn.disabled = !on; biz.disabled = on;
+    if (!rec && on) sys("Voice input isn't supported in this browser, so type instead.");
+  }
+
+  function say(text) {
+    text = text.trim(); if (!text || !ws || ws.readyState !== 1) return;
+    if (speaking) { stopAudio(); ws.send(JSON.stringify({ type: "interrupt", heard: cynText.slice(0, spokenUpTo) })); }
+    add("you", text);
+    cynBubble = null; cynText = ""; spokenUpTo = 0;
+    ws.send(JSON.stringify({ type: "say", text }));
+  }
+
+  function start() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}/web-call`);
+    ws.onopen = () => ws.send(JSON.stringify({ type: "start", profileId: biz.value }));
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.type === "ready") {
+        log.innerHTML = ""; sys(`Connected to ${m.business}. (Demo: up to ${m.maxTurns} turns.)`); setInCall(true);
+        if (m.greeting) { add("cyn", m.greeting); speak(m.greeting); }
+      }
+      else if (m.type === "text") {
+        if (!cynBubble) { cynBubble = add("cyn", ""); cynText = ""; spokenUpTo = 0; }
+        cynText += m.token; cynBubble.textContent = cynText;
+        // speak whole sentences as they arrive
+        const rest = cynText.slice(spokenUpTo);
+        const cut = m.last ? rest.length : Math.max(rest.lastIndexOf(". "), rest.lastIndexOf("? "), rest.lastIndexOf("! ")) + 1;
+        if (cut > 0) { speak(rest.slice(0, cut)); spokenUpTo += cut; }
+        if (m.last) cynBubble = null;
+        log.scrollTop = log.scrollHeight;
+      }
+      else if (m.type === "sms") add("sms", m.body, m.kind === "booking-confirmation" ? "Text to caller" : "Text to owner");
+      else if (m.type === "end") {
+        if (m.action === "transfer") sys(`Cynthia is transferring the call to a person (${m.reason}). On a real call, the owner's phone would ring now.`);
+        else sys("Call ended.");
+      }
+      else if (m.type === "error") sys(m.message);
+    };
+    ws.onclose = () => { setInCall(false); stopListening(); ws = null; sys("Disconnected."); };
+  }
+
+  function stopListening() { if (rec && listening) { rec.stop(); } }
+
+  if (rec) {
+    rec.lang = "en-GB"; rec.interimResults = false; rec.continuous = false;
+    rec.onstart = () => { listening = true; micBtn.classList.add("listening"); micBtn.textContent = "● Listening…"; };
+    rec.onend = () => { listening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎤 Talk"; };
+    rec.onresult = (e) => { const t = Array.from(e.results).map(r => r[0].transcript).join(" "); say(t); };
+    rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") sys("Microphone: " + e.error); };
+  }
+
+  callBtn.onclick = () => { if (ws) { ws.send(JSON.stringify({ type: "hangup" })); ws.close(); stopAudio(); } else start(); };
+  micBtn.onclick = () => { if (!rec) return; if (listening) rec.stop(); else { if (speaking) stopAudio(); rec.start(); } };
+  sendBtn.onclick = () => { say(textIn.value); textIn.value = ""; textIn.focus(); };
+  textIn.onkeydown = (e) => { if (e.key === "Enter") sendBtn.click(); };
+})();
+</script>
+</body>
+</html>

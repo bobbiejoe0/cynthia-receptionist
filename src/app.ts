@@ -12,6 +12,8 @@ import { OpenAICompatibleLlm, type LlmClient } from "./agent/llm.js";
 import type { CallSession, HandoffData } from "./agent/session.js";
 import { connectTwiml, dialTwiml, sayTwiml } from "./twiml.js";
 import { handleRelaySocket } from "./relay.js";
+import { handleWebCallSocket, WebCallLimiter } from "./webcall.js";
+import { synthesize, TtsLimiter, TTS_VOICES } from "./tts.js";
 import { validateProfile } from "./profile.js";
 import type { BusinessProfile } from "./types.js";
 
@@ -42,7 +44,7 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     twilio: new TwilioClient(cfg, stores.outbox, opts.fetchImpl),
     llm:
       opts.llm ??
-      new OpenAICompatibleLlm({ baseUrl: cfg.llmBaseUrl, apiKey: cfg.llmApiKey, model: cfg.llmModel, stream: cfg.llmStream }, opts.fetchImpl),
+      new OpenAICompatibleLlm({ baseUrl: cfg.llmBaseUrl, apiKey: cfg.llmApiKey, model: cfg.llmModel, stream: cfg.llmStream, fallbackModels: cfg.llmFallbackModels }, opts.fetchImpl),
     sessions: new Map(),
   };
 
@@ -220,16 +222,33 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
   });
   app.use("/api/admin", adminAuth, admin);
 
+  app.get("/talk", (_req, res) => res.sendFile(path.join(publicDir(), "talk.html")));
+  const ttsLimiter = new TtsLimiter(300);
+  app.get("/api/tts", async (req, res) => {
+    const text = String(req.query.text ?? "").trim();
+    const voice = String(req.query.voice ?? "libby");
+    if (!text) return res.status(400).end();
+    if (!TTS_VOICES[voice]) return res.status(400).json({ error: "unknown voice" });
+    if (!ttsLimiter.allow(req.ip ?? "?")) return res.status(429).end();
+    try {
+      const audio = await synthesize(text, voice);
+      res.set("Content-Type", "audio/mpeg").set("Cache-Control", "public, max-age=86400").send(audio);
+    } catch (err) {
+      res.status(502).json({ error: (err as Error).message });
+    }
+  });
   app.get("/healthz", (_req, res) => res.json({ ok: true }));
   app.use(express.static(publicDir(), { index: "index.html" }));
 
   // ---------- HTTP + WebSocket server ----------
   const server = http.createServer(app);
   const wss = new WebSocketServer({ noServer: true });
+  const webLimiter = new WebCallLimiter(6);
   server.on("upgrade", (req, socket, head) => {
     const { pathname } = new URL(req.url ?? "/", "http://localhost");
-    if (pathname !== "/relay") return socket.destroy();
-    wss.handleUpgrade(req, socket, head, (ws) => handleRelaySocket(ctx, ws, req));
+    if (pathname === "/relay") return wss.handleUpgrade(req, socket, head, (ws) => handleRelaySocket(ctx, ws, req));
+    if (pathname === "/web-call") return wss.handleUpgrade(req, socket, head, (ws) => handleWebCallSocket(ctx, ws, req, webLimiter));
+    socket.destroy();
   });
 
   return {
