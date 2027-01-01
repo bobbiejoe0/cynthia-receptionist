@@ -90,7 +90,8 @@ Everything is read from `.env`; see [.env.example](.env.example) for the full li
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio credentials and the number Cynthia answers / texts from. |
 | `OWNER_PHONE` | Receives transfers, callback alerts and summaries. |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible endpoint. Defaults to Groq `openai/gpt-oss-120b`, with `LLM_FALLBACK_MODELS` (default `openai/gpt-oss-20b`) used automatically when the main model is rate limited. |
-| `ADMIN_PASSWORD` | Protects `/admin` (required on a public deployment). |
+| `ADMIN_PASSWORD` | Protects `/admin` and the owner console `/owner` (required on a public deployment). |
+| `ICE_SERVERS` | Optional JSON list of STUN/TURN servers for the live owner audio (default: Google STUN). |
 | `DEMO_ACCESS_CODE`, `DEMO_ALLOWED_PREFIXES`, `DEMO_MAX_CALLS_PER_DAY` | Abuse limits for the public "Call me" button. |
 
 ## Business profiles
