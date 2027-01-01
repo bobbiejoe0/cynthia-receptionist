@@ -27,17 +27,35 @@
 
     .card { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 24px; padding: 22px; }
     .callcard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-    .avatar-wrap { position: relative; width: 148px; height: 148px; display: grid; place-items: center; margin-top: 6px; }
-    .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; }
-    .avatar { width: 124px; height: 124px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: #fff;
-      border: 3px solid rgba(34,176,125,.7); box-shadow: 0 18px 50px rgba(34,176,125,.25); position: relative; z-index: 1; }
-    .credit { font-size: 10px; color: var(--muted); opacity: .6; margin-top: -8px; }
-    .credit a { color: inherit; }
-    .speaking .ring { animation: pulse 1.4s ease-out infinite; border-color: rgba(34,176,125,.55); }
+    .avatar-wrap { position: relative; width: 224px; height: 224px; display: grid; place-items: center; margin-top: 4px; }
+    .ring { position: absolute; inset: 6px; border-radius: 50%; border: 2px solid transparent; }
+    .halo { position: absolute; inset: 14px; border-radius: 50%; padding: 4px; opacity: .35; transition: opacity .3s;
+      background: conic-gradient(from 0deg, #22b07d, #7ef0c3, #22b07d, #0f5c42, #22b07d);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+    .avatar { width: 188px; height: 188px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: #fff;
+      position: relative; z-index: 1; box-shadow: 0 18px 50px rgba(0,0,0,.35); transition: box-shadow .35s, transform .35s; }
+    /* on a call: steady green stroke */
+    .oncall .halo { opacity: .8; }
+    /* speaking: spinning bright stroke, breathing glow, sound rings */
+    .speaking .halo { opacity: 1; animation: spin 2.2s linear infinite; }
+    .speaking .avatar { animation: glow 1.3s ease-in-out infinite; }
+    .speaking .ring { animation: pulse 1.4s ease-out infinite; border-color: rgba(34,176,125,.6); }
     .speaking .ring.r2 { animation-delay: .45s; }
-    .listening .ring { animation: pulse 1.2s ease-out infinite; border-color: rgba(243,179,61,.6); }
-    .listening .ring.r2 { animation-delay: .4s; }
-    @keyframes pulse { 0% { transform: scale(.82); opacity: 1; } 100% { transform: scale(1.18); opacity: 0; } }
+    /* listening: warm amber stroke and rings */
+    .listening .halo { opacity: 1; background: conic-gradient(from 0deg, #f3b33d, #ffe19a, #f3b33d, #a86b0c, #f3b33d); animation: spin 4s linear infinite; }
+    .listening .avatar { box-shadow: 0 0 0 3px rgba(243,179,61,.35), 0 0 38px rgba(243,179,61,.45); }
+    .listening .ring { animation: pulse 1.6s ease-out infinite; border-color: rgba(243,179,61,.6); }
+    .listening .ring.r2 { animation-delay: .5s; }
+    /* thinking: slow blue sweep */
+    .thinking .halo { opacity: 1; background: conic-gradient(from 0deg, transparent 0 55%, #6ea8ff 80%, #cfe0ff 100%); animation: spin 1.1s linear infinite; }
+    .thinking .avatar { box-shadow: 0 0 30px rgba(110,168,255,.35); }
+    @keyframes pulse { 0% { transform: scale(.86); opacity: 1; } 100% { transform: scale(1.14); opacity: 0; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes glow { 0%,100% { box-shadow: 0 0 0 3px rgba(34,176,125,.35), 0 0 30px rgba(34,176,125,.45); transform: scale(1); }
+      50% { box-shadow: 0 0 0 5px rgba(34,176,125,.5), 0 0 60px rgba(34,176,125,.7); transform: scale(1.02); } }
+    @media (prefers-reduced-motion: reduce) { .halo, .avatar, .ring { animation: none !important; } }
+    .credit { text-align: center; font-size: 10px; color: var(--muted); opacity: .45; margin: 18px 0 8px; }
+    .credit a { color: inherit; }
     .who h2 { margin: 0; font-size: 22px; font-weight: 700; }
     .who .biz { color: var(--muted); font-size: 14px; margin-top: 2px; }
     .status { font-size: 13px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 20px; }
@@ -100,8 +118,7 @@
   </div>
 
   <section class="card callcard" id="callcard">
-    <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><img class="avatar" src="/cynthia.jpg" alt="Cynthia, the AI receptionist" width="124" height="124"></div>
-    <div class="credit">Photo: <a href="https://www.flickr.com/photos/137169575@N04/24704515719" target="_blank" rel="noopener">aqua.mech</a>, CC BY 2.0</div>
+    <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><span class="halo"></span><img class="avatar" src="/cynthia.jpg" alt="Cynthia, the AI receptionist" width="188" height="188"></div>
     <div class="who"><h2>Cynthia</h2><div class="biz" id="bizName">Virtual receptionist</div></div>
     <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready to call</span><span class="timer" id="timer"></span></div>
 
@@ -148,6 +165,7 @@
     </div>
   </section>
 </main>
+<p class="credit">Photo by <a href="https://www.flickr.com/photos/137169575@N04/24704515719" target="_blank" rel="noopener">aqua.mech</a> (CC BY 2.0)</p>
 
 <script>
 (() => {
@@ -171,6 +189,8 @@
   function setState(s, text) {
     card.classList.toggle("speaking", s === "speaking");
     card.classList.toggle("listening", s === "listening");
+    card.classList.toggle("thinking", s === "thinking");
+    card.classList.toggle("oncall", !!ws);
     statusEl.classList.toggle("live", !!ws);
     statusText.textContent = text;
   }
@@ -224,7 +244,7 @@
     if (speaking) { stopAudio(); ws.send(JSON.stringify({ type: "interrupt", heard: cynText.slice(0, spokenUpTo) })); }
     add("you", text); turns++; turnsEl.textContent = `${turns} / ${maxTurns} turns`;
     cynBubble = null; cynText = ""; spokenUpTo = 0;
-    typing.style.display = "flex"; scroll(); setState("idle", "Cynthia is thinking…");
+    typing.style.display = "flex"; scroll(); setState("thinking", "Cynthia is thinking…");
     ws.send(JSON.stringify({ type: "say", text }));
   }
 

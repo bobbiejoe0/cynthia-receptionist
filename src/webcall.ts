@@ -55,9 +55,14 @@ class PageMessenger implements Messenger {
   }
 }
 
+/** What a caller could actually say: drops control characters, markup and code-like symbols. */
+export function cleanSpeech(raw: string): string {
+  return raw.replace(/[\u0000-\u001f\u007f<>{}\[\]`\\|^~]/g, " ").replace(/\s+/g, " ").trim();
+}
+
 /** A phone number said in the caller's words, normalised to +digits, or "". */
 export function extractPhone(text: string): string {
-  const m = /(\+?\d[\d\s().-]{6,18}\d)/.exec(text);
+  const m = /(\+?\d[\d\s().-]{6,18}\d)/.exec(text.replace(/\bplus\s*(?=\d)/gi, "+"));
   if (!m) return "";
   const digits = m[1].replace(/[^\d]/g, "");
   if (digits.length < 7 || digits.length > 15) return "";
@@ -137,7 +142,7 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
       }
       case "say": {
         if (!session) return;
-        const text = String(msg.text ?? "").trim().slice(0, WEB_MAX_CHARS);
+        const text = cleanSpeech(String(msg.text ?? "")).slice(0, WEB_MAX_CHARS);
         if (!text) return;
         // Some phone browsers send growing partial transcripts ("Hi", "Hi my", "Hi my name"...).
         // Merge anything said within a short window into one turn so each utterance is one AI request.
@@ -153,7 +158,8 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
             return;
           }
           const spokenNumber = extractPhone(said);
-          if (spokenNumber) session.setCallerNumber(spokenNumber);
+          // only a full international number counts; otherwise Cynthia asks for the country code
+          if (spokenNumber.startsWith("+")) session.setCallerNumber(spokenNumber);
           void session.handlePrompt(said);
         }, WEB_MERGE_MS);
         break;

@@ -20,18 +20,30 @@ export function guardPrices(p: BusinessProfile, sentence: string): { text: strin
 
 /** True if the caller seems to be reading out a payment card number or security code. */
 export function looksLikeCardDetails(text: string): boolean {
-  const digits = text.replace(/[^0-9]/g, "");
-  const longRun = /(?:\d[\s-]?){13,19}/.test(text);
-  const cardWords = /\b(card number|long number|cvv|cvc|security code|expiry|expiration|sort code)\b/i.test(text);
+  const t = stripPhoneNumbers(text);
+  const digits = t.replace(/[^0-9]/g, "");
+  const longRun = /(?:\d[\s-]?){13,19}/.test(t);
+  const cardWords = /\b(card number|long number|cvv|cvc|security code|expiry|expiration|sort code)\b/i.test(t);
   return longRun || (cardWords && digits.length >= 3);
 }
 
 export const CARD_REPLY =
   "For your security, please don't read out card details on this call. I can text you a secure payment link instead.";
 
-/** Mask long digit runs (card numbers) before anything is stored or sent to the LLM. */
+/** International phone numbers ("+234 803...", "plus 44 7700...") said by the caller; never card numbers. */
+const PHONE_RE = /(?:\+|\bplus\s*)\d[\d\s().-]{6,17}\d/gi;
+function stripPhoneNumbers(text: string): string {
+  return text.replace(PHONE_RE, " [phone] ");
+}
+
+/** Mask long digit runs (card numbers) before anything is stored or sent to the LLM. Phone numbers stay. */
 export function redactDigits(text: string): string {
-  return text.replace(/(?:\d[\s-]?){12,19}/g, "[redacted number]").replace(/\b(cvv|cvc|security code)\D{0,12}\d{3,4}\b/gi, "$1 [redacted]");
+  const phones: string[] = [];
+  return text
+    .replace(PHONE_RE, (m) => `#PHONE${phones.push(m) - 1}#`)
+    .replace(/(?:\d[\s-]?){12,19}/g, "[redacted number]")
+    .replace(/\b(cvv|cvc|security code)\D{0,12}\d{3,4}\b/gi, "$1 [redacted]")
+    .replace(/#PHONE(\d+)#/g, (_m, i) => phones[Number(i)]);
 }
 
 const HUMAN_REQUEST =
@@ -52,6 +64,7 @@ export function detectHandover(text: string): HandoverTrigger {
 export function cleanForSpeech(text: string): string {
   return text
     .replace(/https?:\/\/\S+/g, "the link")
+    .replace(/<[^>]*>?/g, "")
     .replace(/[*_#`>|]/g, "")
     .replace(/^\s*[-•]\s+/gm, "")
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")

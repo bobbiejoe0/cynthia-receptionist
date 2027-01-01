@@ -35,7 +35,7 @@ export const TOOL_SPECS: ToolSpec[] = [
           date: { type: "string", description: "YYYY-MM-DD" },
           time: { type: "string", description: "HH:MM 24h" },
           customer_name: { type: "string" },
-          customer_phone: { type: "string", description: "The number to text the confirmation to. Required when the caller's number is unknown (always pass what the caller told you); otherwise only if they want a different number" },
+          customer_phone: { type: "string", description: "The number to text the confirmation to, in international format starting with + and the country code (e.g. +447700900123). Required when the caller's number is unknown; otherwise only if they want a different number" },
         },
         required: ["service_id", "date", "time", "customer_name"],
       },
@@ -70,7 +70,8 @@ export const TOOL_SPECS: ToolSpec[] = [
 export type ToolEffect =
   | { kind: "none" }
   | { kind: "transfer"; reason: string; summary: string }
-  | { kind: "end" };
+  | { kind: "end" }
+  | { kind: "ask"; line: string };
 
 export interface ToolContext {
   profile: BusinessProfile;
@@ -138,7 +139,20 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
     case "book_appointment": {
       // a caller ID that isn't a phone number (e.g. a browser call) can't receive the confirmation text
       const callerId = /^\+?[0-9 ()-]{7,20}$/.test(ctx.callerNumber || "") ? ctx.callerNumber : "";
-      const phone = String(args.customer_phone || callerId || "").trim();
+      const given = String(args.customer_phone ?? "").trim();
+      // the model only sees long numbers redacted, so fall back to the captured number when it passes a placeholder
+      const phone = normalizePhone(/\d{5}/.test(given.replace(/[\s()-]/g, "")) ? given : callerId || given);
+      if (!/^\+\d{7,15}$/.test(phone)) {
+        return {
+          result: { booked: false, error: "phone_needs_country_code", hint: "Ask for the mobile number including the country code. Never guess the country code." },
+          effect: {
+            kind: "ask",
+            line: phone
+              ? "Thanks. Which country code should I add to that number, for example plus 44 or plus 234?"
+              : "Could I have your mobile number, including the country code, for the text confirmation?",
+          },
+        };
+      }
       const res = ctx.calendar.book(p, {
         serviceId: String(args.service_id ?? ""),
         date: String(args.date ?? ""),
@@ -190,4 +204,13 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
     default:
       return { result: { error: `unknown tool ${name}` }, effect: { kind: "none" } };
   }
+}
+
+/** "+44 7700-900 123", "plus 44 ...", "0044 ..." -> "+447700900123". Numbers without a country code keep no "+". */
+export function normalizePhone(raw: string): string {
+  const t = raw.trim().replace(/^plus\s*/i, "+");
+  const digits = t.replace(/\D/g, "");
+  if (t.startsWith("+")) return "+" + digits;
+  if (digits.startsWith("00")) return "+" + digits.slice(2);
+  return digits;
 }

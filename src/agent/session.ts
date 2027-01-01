@@ -69,6 +69,8 @@ export class CallSession {
   private ended = false;
   private finalized = false;
   private spokenThisTurn = "";
+  /** Set when the model leaks its reasoning ("<think>"); nothing after that is spoken this turn. */
+  private cutTurn = false;
   private lastAssistantIdx = -1;
   private turnActive = false;
   private errorAlertSent = false;
@@ -107,7 +109,12 @@ export class CallSession {
   }
 
   private speak(raw: string): void {
-    if (this.ended) return;
+    if (this.ended || this.cutTurn) return;
+    const leak = raw.search(/<\/?think/i);
+    if (leak >= 0) {
+      this.cutTurn = true;
+      raw = raw.slice(0, leak);
+    }
     const cleaned = cleanForSpeech(raw).trim();
     if (!cleaned) return;
     const { text } = guardPrices(this.d.profile, cleaned);
@@ -158,6 +165,7 @@ export class CallSession {
     const text = redactDigits(rawText.trim());
     if (!text) return;
     this.spokenThisTurn = "";
+    this.cutTurn = false;
     this.log("caller", text);
 
     // 1. Card details: never let them reach the model or the logs.
@@ -229,6 +237,14 @@ export class CallSession {
         }
         if (seq !== this.turnSeq) return;
         if (effect.kind === "transfer") return this.transfer(effect.reason, effect.summary);
+        if (effect.kind === "ask") {
+          // wait for the caller's answer instead of letting the model retry in a loop
+          if (!this.spokenThisTurn.trim()) {
+            this.speak(effect.line);
+            this.pushAssistant(effect.line);
+          }
+          break;
+        }
         if (effect.kind === "end") {
           if (!this.spokenThisTurn) this.speak(GOODBYE_LINE);
           this.finishSpeech();
@@ -307,7 +323,8 @@ export class CallSession {
   /** Called when the WebSocket closes. Saves the call and sends the owner a summary. */
   /** For callers without caller ID (browser calls): use the number they said, like caller ID on a phone call. */
   setCallerNumber(number: string): void {
-    if (this.d.call.from) return;
+    // real phone calls keep their caller ID; browser calls may correct the number they said
+    if (this.d.call.from && this.d.call.direction !== "web") return;
     this.d.call.from = number;
     this.record.from = number;
   }

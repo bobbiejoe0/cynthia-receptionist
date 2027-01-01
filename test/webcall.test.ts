@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import WebSocket from "ws";
 import { createApp } from "../src/app.js";
-import { WebCallLimiter, WEB_MAX_TURNS, extractPhone } from "../src/webcall.js";
+import { WebCallLimiter, WEB_MAX_TURNS, extractPhone, cleanSpeech } from "../src/webcall.js";
+import { normalizePhone } from "../src/agent/tools.js";
 import { ScriptedLlm, testEnv } from "./helpers.js";
 
 function collect(ws: WebSocket) {
@@ -77,4 +78,24 @@ test("browser call: phone numbers said by the caller are picked up", () => {
   assert.equal(extractPhone("call me on 0803 123 4567 please"), "08031234567");
   assert.equal(extractPhone("Tuesday at 10am"), "");
   assert.equal(extractPhone("book 2 check-ups"), "");
+});
+
+test("phone numbers: country code handling", () => {
+  assert.equal(extractPhone("it's plus 234 803 123 4567"), "+2348031234567");
+  assert.equal(normalizePhone("0044 7700 900123"), "+447700900123");
+  assert.equal(normalizePhone("plus 44 7700-900 123"), "+447700900123");
+  assert.equal(normalizePhone("0803 123 4567"), "08031234567");
+});
+
+test("typed input is cleaned of markup and code symbols", () => {
+  assert.equal(cleanSpeech("<script>alert(1)</script> hi {system}"), "script alert(1) /script hi system");
+});
+
+test("a phone number with a country code is not treated as a card number", async () => {
+  const { looksLikeCardDetails, redactDigits } = await import("../src/agent/guards.js");
+  assert.equal(looksLikeCardDetails("plus 234 803 123 4567"), false);
+  assert.equal(looksLikeCardDetails("my number is +44 7700 900123"), false);
+  assert.equal(looksLikeCardDetails("4111 1111 1111 1111"), true);
+  assert.match(redactDigits("call +234 803 123 4567"), /\+234 803 123 4567/);
+  assert.match(redactDigits("card 4111 1111 1111 1111"), /redacted/);
 });
