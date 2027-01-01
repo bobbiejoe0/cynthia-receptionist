@@ -38,6 +38,7 @@ export interface AppConfig {
   llmBaseUrl: string;
   llmApiKey: string;
   llmModel: string;
+  llmFallbackModels: string[];
   llmStream: boolean;
 
   ttsProvider: string;
@@ -77,7 +78,8 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 
     llmBaseUrl: env("LLM_BASE_URL", "https://api.groq.com/openai/v1").replace(/\/+$/, ""),
     llmApiKey: env("LLM_API_KEY"),
-    llmModel: env("LLM_MODEL", "llama-3.3-70b-versatile"),
+    llmModel: env("LLM_MODEL", "openai/gpt-oss-120b"),
+    llmFallbackModels: env("LLM_FALLBACK_MODELS", "openai/gpt-oss-20b").split(",").map((m) => m.trim()).filter(Boolean),
     llmStream: bool("LLM_STREAM", true),
 
     ttsProvider: env("TTS_PROVIDER"),

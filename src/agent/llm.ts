@@ -39,15 +39,32 @@ export interface LlmClient {
  */
 export class OpenAICompatibleLlm implements LlmClient {
   constructor(
-    private readonly opts: { baseUrl: string; apiKey: string; model: string; stream: boolean },
+    private readonly opts: { baseUrl: string; apiKey: string; model: string; stream: boolean; fallbackModels?: string[] },
     private readonly fetchImpl: typeof fetch = fetch,
   ) {}
 
   async complete(req: LlmRequest): Promise<LlmResponse> {
     // No key configured: fail fast (no network round trip); the call falls back to the polite callback path.
     if (!this.opts.apiKey) throw new Error("LLM_API_KEY is not set");
+    // Rate limits (429) or provider errors (5xx) before any text: try the next model, so a busy free tier
+    // does not drop the call mid-conversation.
+    const models = [this.opts.model, ...(this.opts.fallbackModels ?? [])];
+    let lastErr: Error | undefined;
+    for (const model of models) {
+      try {
+        return await this.completeWith(model, req);
+      } catch (err) {
+        lastErr = err as Error;
+        if (!/LLM HTTP (429|5\d\d)/.test(lastErr.message)) throw lastErr;
+        console.warn(`[llm] ${model} unavailable (${lastErr.message.slice(0, 40)}), trying next model`);
+      }
+    }
+    throw lastErr ?? new Error("no LLM model available");
+  }
+
+  private async completeWith(model: string, req: LlmRequest): Promise<LlmResponse> {
     const body: Record<string, unknown> = {
-      model: this.opts.model,
+      model,
       messages: req.messages,
       temperature: req.temperature ?? 0.3,
       max_tokens: req.maxTokens ?? 300,

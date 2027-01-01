@@ -45,7 +45,7 @@ flowchart LR
   TW -- "<Connect><ConversationRelay>" --> CR
   CR <-- "JSON text: setup / prompt / interrupt / text / end" --> WS
   WS --> S
-  S <-- "chat + tools (streaming)" --> LLM[(OpenAI-compatible LLM<br/>Groq llama-3.3-70b)]
+  S <-- "chat + tools (streaming)" --> LLM[(OpenAI-compatible LLM<br/>Groq gpt-oss-120b)]
   S --> T --> CAL
   T --> SMS
   S -- "end + HandoffData" --> DIAL
@@ -89,7 +89,7 @@ Everything is read from `.env`; see [.env.example](.env.example) for the full li
 | `PUBLIC_BASE_URL` | Public https URL of the server. The relay URL becomes `wss://<host>/relay`. |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Twilio credentials and the number Cynthia answers / texts from. |
 | `OWNER_PHONE` | Receives transfers, callback alerts and summaries. |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible endpoint. Defaults to Groq `llama-3.3-70b-versatile`. |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible endpoint. Defaults to Groq `openai/gpt-oss-120b`, with `LLM_FALLBACK_MODELS` (default `openai/gpt-oss-20b`) used automatically when the main model is rate limited. |
 | `ADMIN_PASSWORD` | Protects `/admin` (required on a public deployment). |
 | `DEMO_ACCESS_CODE`, `DEMO_ALLOWED_PREFIXES`, `DEMO_MAX_CALLS_PER_DAY` | Abuse limits for the public "Call me" button. |
 
