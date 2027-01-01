@@ -37,6 +37,9 @@ export interface LlmClient {
  * Client for any OpenAI-compatible /chat/completions endpoint
  * (Groq by default; also OpenAI, Together, OpenRouter, a local vLLM / Ollama, ...).
  */
+/** Pause before retrying when every model is rate limited. */
+export const LLM_RETRY_WAIT_MS = 2500;
+
 export class OpenAICompatibleLlm implements LlmClient {
   constructor(
     private readonly opts: { baseUrl: string; apiKey: string; model: string; stream: boolean; fallbackModels?: string[] },
@@ -50,13 +53,17 @@ export class OpenAICompatibleLlm implements LlmClient {
     // does not drop the call mid-conversation.
     const models = [this.opts.model, ...(this.opts.fallbackModels ?? [])];
     let lastErr: Error | undefined;
-    for (const model of models) {
-      try {
-        return await this.completeWith(model, req);
-      } catch (err) {
-        lastErr = err as Error;
-        if (!/LLM HTTP (429|5\d\d)/.test(lastErr.message)) throw lastErr;
-        console.warn(`[llm] ${model} unavailable (${lastErr.message.slice(0, 40)}), trying next model`);
+    // If every model is busy, wait a moment and go round once more (per-minute limits free up quickly).
+    for (let round = 0; round < 2; round++) {
+      if (round > 0) await new Promise((r) => setTimeout(r, LLM_RETRY_WAIT_MS));
+      for (const model of models) {
+        try {
+          return await this.completeWith(model, req);
+        } catch (err) {
+          lastErr = err as Error;
+          if (!/LLM HTTP (429|5\d\d)/.test(lastErr.message)) throw lastErr;
+          console.warn(`[llm] ${model} unavailable (${lastErr.message.slice(0, 40)}), trying next model`);
+        }
       }
     }
     throw lastErr ?? new Error("no LLM model available");

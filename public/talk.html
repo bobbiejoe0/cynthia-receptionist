@@ -4,71 +4,159 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Talk to Cynthia</title>
-  <meta name="description" content="Talk to Cynthia, an AI receptionist, right in your browser. No phone call needed." />
+  <meta name="description" content="Talk to Cynthia, an AI receptionist that answers, books appointments and hands over to a person." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg:#0f1424; --card:#182036; --text:#eef1f8; --muted:#a9b4d4; --brand:#1f9d6a; --brand2:#1f6f5c; --user:#2b3455; --warn:#c9842b; }
+    :root {
+      --bg: #0b1020; --panel: #121a30; --panel2: #18223d; --line: #263256;
+      --text: #eef2fb; --muted: #94a0c4; --brand: #22b07d; --cyn: #1c6e58;
+      --you: #2a3560; --danger: #e5484d; --gold: #f3b33d;
+    }
     * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--text); }
-    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
-    h1 { font-size: 2rem; margin: 8px 0 4px; }
-    p.lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
-    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
-    select, input[type=text] { background:var(--card); color:var(--text); border:1px solid #2c3760; border-radius:10px; padding:10px 12px; font-size:1rem; }
-    input[type=text] { flex:1; min-width: 0; }
-    button { border:0; border-radius:12px; padding:12px 18px; font-size:1rem; font-weight:600; cursor:pointer; }
-    #call { background:var(--brand); color:#fff; }
-    #call.on { background:#c0392b; }
-    #mic { background:var(--card); color:var(--text); border:1px solid #2c3760; }
-    #mic.listening { background:var(--warn); color:#111; }
-    #send { background:var(--card); color:var(--text); border:1px solid #2c3760; }
-    button:disabled { opacity:.5; cursor:not-allowed; }
-    #log { background:var(--card); border-radius:16px; padding:14px; min-height:260px; display:flex; flex-direction:column; gap:10px; }
-    .msg { padding:12px 14px; border-radius:14px; max-width:85%; line-height:1.45; white-space:pre-wrap; }
-    .cyn { background:var(--brand2); align-self:flex-start; }
-    .you { background:var(--user); align-self:flex-end; }
-    .sys { color:var(--muted); font-size:.9rem; align-self:center; text-align:center; }
-    .sms { background:#fff; color:#111; align-self:flex-start; font-size:.92rem; border-left:4px solid var(--brand); }
-    .sms b { display:block; font-size:.8rem; color:#555; margin-bottom:4px; text-transform:uppercase; letter-spacing:.04em; }
-    .note { color:var(--muted); font-size:.85rem; margin-top:14px; line-height:1.5; }
+    html, body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1a2550 0%, var(--bg) 60%); color: var(--text);
+      font-family: Inter, system-ui, Segoe UI, Arial, sans-serif; min-height: 100%; }
+    main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 40px; display: grid; gap: 24px; grid-template-columns: 360px 1fr; }
+    @media (max-width: 880px) { main { grid-template-columns: 1fr; } }
+
+    .brand { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+    .brand h1 span { color: var(--gold); }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+    .pill { font-size: 12px; font-weight: 600; color: #b9f3dc; background: rgba(34,176,125,.14); border: 1px solid rgba(34,176,125,.35); padding: 6px 10px; border-radius: 999px; }
+
+    .card { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 24px; padding: 22px; }
+    .callcard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+    .avatar-wrap { position: relative; width: 148px; height: 148px; display: grid; place-items: center; margin-top: 6px; }
+    .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; }
+    .avatar { width: 118px; height: 118px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; font-weight: 800;
+      background: radial-gradient(circle at 35% 30%, #35d49a, #167a57 70%); box-shadow: 0 18px 50px rgba(34,176,125,.25); position: relative; z-index: 1; }
+    .speaking .ring { animation: pulse 1.4s ease-out infinite; border-color: rgba(34,176,125,.55); }
+    .speaking .ring.r2 { animation-delay: .45s; }
+    .listening .ring { animation: pulse 1.2s ease-out infinite; border-color: rgba(243,179,61,.6); }
+    .listening .ring.r2 { animation-delay: .4s; }
+    @keyframes pulse { 0% { transform: scale(.82); opacity: 1; } 100% { transform: scale(1.18); opacity: 0; } }
+    .who h2 { margin: 0; font-size: 22px; font-weight: 700; }
+    .who .biz { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .status { font-size: 13px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 8px; justify-content: center; min-height: 20px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #56607f; }
+    .live .dot { background: var(--brand); box-shadow: 0 0 0 4px rgba(34,176,125,.18); }
+    .timer { font-variant-numeric: tabular-nums; color: var(--text); }
+
+    .settings { width: 100%; display: grid; gap: 10px; margin-top: 4px; text-align: left; }
+    .settings label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    select { width: 100%; background: #0f1630; color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; font: inherit; font-size: 15px; margin-top: 6px; }
+    select:disabled { opacity: .6; }
+
+    .controls { display: flex; gap: 14px; align-items: center; justify-content: center; margin-top: 6px; }
+    .round { width: 64px; height: 64px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; transition: transform .12s, background .2s; }
+    .round:active { transform: scale(.94); }
+    .round svg { width: 26px; height: 26px; }
+    #call { width: 76px; height: 76px; background: var(--brand); color: #fff; box-shadow: 0 12px 30px rgba(34,176,125,.35); }
+    #call.on { background: var(--danger); box-shadow: 0 12px 30px rgba(229,72,77,.35); }
+    #call.on .ic-start { display: none; } #call:not(.on) .ic-end { display: none; }
+    #mic { background: #1d2850; color: var(--text); border: 1px solid var(--line); }
+    #mic.listening { background: var(--gold); color: #1b1300; border-color: var(--gold); }
+    .round:disabled { opacity: .35; cursor: not-allowed; }
+    .hint { font-size: 13px; color: var(--muted); }
+
+    .convo { display: flex; flex-direction: column; min-height: 560px; padding: 0; overflow: hidden; }
+    .convo header { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+    .convo header b { font-size: 15px; }
+    .convo header small { color: var(--muted); }
+    #log { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 62vh; }
+    .empty { margin: auto; text-align: center; color: var(--muted); max-width: 340px; line-height: 1.55; }
+    .empty .try { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chip { background: #1a2446; border: 1px solid var(--line); color: var(--text); border-radius: 999px; padding: 8px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+    .chip:hover { border-color: var(--brand); }
+    .msg { padding: 12px 15px; border-radius: 18px; max-width: 80%; line-height: 1.5; font-size: 15px; white-space: pre-wrap; animation: in .18s ease-out; }
+    @keyframes in { from { opacity: 0; transform: translateY(4px); } }
+    .cyn { background: var(--cyn); align-self: flex-start; border-bottom-left-radius: 6px; }
+    .you { background: var(--you); align-self: flex-end; border-bottom-right-radius: 6px; }
+    .sys { align-self: center; color: var(--muted); font-size: 13px; text-align: center; max-width: 90%; }
+    .sms { align-self: flex-start; background: #f5f7fb; color: #12172a; border-radius: 16px; max-width: 80%; padding: 12px 14px; font-size: 14px; line-height: 1.45; border-left: 4px solid var(--brand); }
+    .sms b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #5a6483; margin-bottom: 4px; }
+    .typing { align-self: flex-start; background: var(--cyn); border-radius: 18px; padding: 14px 16px; display: none; gap: 5px; }
+    .typing i { width: 7px; height: 7px; border-radius: 50%; background: #bfeedd; display: block; animation: blink 1s infinite; }
+    .typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+    .composer { display: flex; gap: 10px; padding: 14px; border-top: 1px solid var(--line); }
+    .composer input { flex: 1; min-width: 0; background: #0f1630; color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; font: inherit; font-size: 15px; }
+    .composer input:focus { outline: none; border-color: var(--brand); }
+    .composer button { background: var(--brand); color: #fff; border: 0; border-radius: 14px; padding: 0 18px; font: inherit; font-weight: 700; cursor: pointer; }
+    .composer button:disabled, .composer input:disabled { opacity: .45; cursor: not-allowed; }
   </style>
 </head>
 <body>
 <main>
-  <h1>Talk to Cynthia</h1>
-  <p class="lead">Cynthia is an AI receptionist. Speak to her (or type) as if you were calling the business: ask about opening hours or prices, book an appointment, or ask for a person.</p>
-
-  <div class="row">
-    <label for="biz">Business</label>
-    <select id="biz"></select>
-    <label for="voice">Voice</label>
-    <select id="voice">
-      <option value="libby" selected>Libby (soft, British)</option>
-      <option value="sonia">Sonia (British)</option>
-      <option value="ava">Ava (American)</option>
-      <option value="ezinne">Ezinne (Nigerian)</option>
-    </select>
-    <button id="call">Start call</button>
+  <div class="brand">
+    <div>
+      <h1>Talk to <span>Cynthia</span></h1>
+      <p>The AI receptionist that answers, books appointments and hands over to a person when it should.</p>
+    </div>
+    <span class="pill">Live demo</span>
   </div>
 
-  <div id="log" aria-live="polite"><div class="sys">Press "Start call". Your browser will ask to use the microphone.</div></div>
+  <section class="card callcard" id="callcard">
+    <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><div class="avatar">C</div></div>
+    <div class="who"><h2>Cynthia</h2><div class="biz" id="bizName">Virtual receptionist</div></div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready to call</span><span class="timer" id="timer"></span></div>
 
-  <div class="row" style="margin-top:12px">
-    <button id="mic" disabled title="Hold to talk, or click to start and stop">🎤 Talk</button>
-    <input id="text" type="text" placeholder="Or type what you'd say…" disabled maxlength="300" />
-    <button id="send" disabled>Send</button>
-  </div>
+    <div class="controls">
+      <button class="round" id="mic" disabled aria-label="Talk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button class="round" id="call" aria-label="Start call">
+        <svg class="ic-start" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+        <svg class="ic-end" viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.1.3-4.6.7v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1A1 1 0 0 1 0 12.4c0-.3.1-.5.3-.7A16.9 16.9 0 0 1 12 7c4.5 0 8.6 1.8 11.7 4.7.2.2.3.4.3.7 0 .3-.1.5-.3.7l-2.4 2.4c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8-.4-.2-.6-.5-.6-.9V9.7C15.1 9.3 13.6 9 12 9z"/></svg>
+      </button>
+    </div>
+    <div class="hint" id="hint">Press the green button to call</div>
 
-  <p class="note">Voice uses your browser's own speech recognition and voice (works best in Chrome or Edge). Text messages Cynthia would send (booking confirmations, alerts to the owner) are shown here instead of being sent. Demo businesses are fictional.</p>
+    <div class="settings">
+      <div><label for="biz">Business</label><select id="biz"></select></div>
+      <div><label for="voice">Voice</label>
+        <select id="voice">
+          <option value="libby" selected>Libby · soft, British</option>
+          <option value="sonia">Sonia · British</option>
+          <option value="ava">Ava · American</option>
+          <option value="ezinne">Ezinne · Nigerian</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card convo">
+    <header><b>Conversation</b><small id="turns"></small></header>
+    <div id="log" aria-live="polite">
+      <div class="empty" id="empty">
+        Start a call and talk to Cynthia like a real customer.
+        <div class="try">
+          <button class="chip" data-say="What time are you open on Saturday?">Opening hours</button>
+          <button class="chip" data-say="How much is a check-up?">Prices</button>
+          <button class="chip" data-say="Can I book an appointment for next week?">Book an appointment</button>
+          <button class="chip" data-say="Can I speak to a real person?">Ask for a person</button>
+        </div>
+      </div>
+      <div class="typing" id="typing"><i></i><i></i><i></i></div>
+    </div>
+    <div class="composer">
+      <input id="text" type="text" placeholder="Type a message…" disabled maxlength="300" />
+      <button id="send" disabled>Send</button>
+    </div>
+  </section>
 </main>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const voiceSel = $("voice"), log = $("log"), callBtn = $("call"), micBtn = $("mic"), textIn = $("text"), sendBtn = $("send"), biz = $("biz");
-  let ws = null, cynBubble = null, cynText = "", speaking = false, spokenUpTo = 0;
+  const voiceSel = $("voice"), log = $("log"), callBtn = $("call"), micBtn = $("mic"), textIn = $("text"), sendBtn = $("send"),
+        biz = $("biz"), card = $("callcard"), statusEl = $("status"), statusText = $("statusText"), timerEl = $("timer"),
+        hint = $("hint"), typing = $("typing"), turnsEl = $("turns");
+  let ws = null, cynBubble = null, cynText = "", speaking = false, spokenUpTo = 0, startedAt = 0, tick = null, turns = 0, maxTurns = 20, pendingSay = null;
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = Rec ? new Rec() : null;
-  let listening = false;
+  let listening = false, autoListen = true;
 
   fetch("/api/demo/info").then(r => r.json()).then(info => {
     for (const p of info.profiles || []) {
@@ -78,22 +166,28 @@
     }
   }).catch(() => {});
 
+  function setState(s, text) {
+    card.classList.toggle("speaking", s === "speaking");
+    card.classList.toggle("listening", s === "listening");
+    statusEl.classList.toggle("live", !!ws);
+    statusText.textContent = text;
+  }
+  function scroll() { log.scrollTop = log.scrollHeight; }
   function add(cls, text, label) {
-    const d = document.createElement("div");
-    d.className = "msg " + cls;
+    $("empty")?.remove();
+    const d = document.createElement("div"); d.className = cls === "sms" ? "sms" : "msg " + cls;
     if (label) { const b = document.createElement("b"); b.textContent = label; d.appendChild(b); }
     d.appendChild(document.createTextNode(text));
-    log.appendChild(d); log.scrollTop = log.scrollHeight;
-    d.scrollIntoView({ block: "end" });
-    return d;
+    log.insertBefore(d, typing); scroll(); return d;
   }
-  function sys(text) { const d = document.createElement("div"); d.className = "sys"; d.textContent = text; log.appendChild(d); d.scrollIntoView({ block: "end" }); }
+  function sys(text) { $("empty")?.remove(); const d = document.createElement("div"); d.className = "sys"; d.textContent = text; log.insertBefore(d, typing); scroll(); }
 
-  // Natural neural voice from the server; the browser voice is only a fallback.
+  // natural neural voice from the server; the browser voice is only a fallback
   const audioQueue = []; let current = null;
   function playNext() {
-    if (current || !audioQueue.length) { speaking = !!current; return; }
-    current = audioQueue.shift(); speaking = true;
+    if (current) return;
+    if (!audioQueue.length) { speaking = false; if (ws) { setState("idle", "On call"); maybeListen(); } return; }
+    current = audioQueue.shift(); speaking = true; setState("speaking", "Cynthia is speaking");
     current.onended = current.onerror = () => { current = null; playNext(); };
     current.play().catch(() => { current = null; playNext(); });
   }
@@ -101,79 +195,96 @@
   function speak(text) {
     if (!text.trim()) return;
     const a = new Audio(`/api/tts?voice=${encodeURIComponent(voiceSel.value)}&text=${encodeURIComponent(text.trim())}`);
-    a.onerror = () => browserSpeak(text);
+    a.onerror = () => { browserSpeak(text); };
     audioQueue.push(a); playNext();
   }
   function browserSpeak(text) {
-    if (!("speechSynthesis" in window) || !text.trim()) return;
+    if (!("speechSynthesis" in window)) return;
     const u = new SpeechSynthesisUtterance(text);
-    const voices = speechSynthesis.getVoices();
-    u.voice = voices.find(v => /en-GB/i.test(v.lang) && /female|Sonia|Libby|Hazel|Google UK English Female/i.test(v.name)) || voices.find(v => /^en/i.test(v.lang)) || null;
-    u.rate = 1.02;
-    u.onstart = () => { speaking = true; };
-    u.onend = () => { speaking = speechSynthesis.speaking; };
+    u.voice = speechSynthesis.getVoices().find(v => /^en/i.test(v.lang)) || null;
     speechSynthesis.speak(u);
   }
 
+  // after Cynthia finishes speaking, listen automatically, like a real phone call
+  function maybeListen() { if (rec && autoListen && ws && !listening && !speaking) { try { rec.start(); } catch {} } }
+
   function setInCall(on) {
-    callBtn.textContent = on ? "End call" : "Start call";
-    callBtn.classList.toggle("on", on);
+    callBtn.classList.toggle("on", on); callBtn.setAttribute("aria-label", on ? "End call" : "Start call");
     micBtn.disabled = !on || !rec; textIn.disabled = !on; sendBtn.disabled = !on; biz.disabled = on;
-    if (!rec && on) sys("Voice input isn't supported in this browser, so type instead.");
+    hint.textContent = on ? (rec ? "Speak after Cynthia, or tap the mic" : "Type your message below") : "Press the green button to call";
+    if (on) { startedAt = Date.now(); tick = setInterval(() => { const s = Math.floor((Date.now() - startedAt) / 1000); timerEl.textContent = `· ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500); }
+    else { clearInterval(tick); timerEl.textContent = ""; setState("idle", "Call ended"); }
   }
 
   function say(text) {
-    text = text.trim(); if (!text || !ws || ws.readyState !== 1) return;
+    text = text.trim(); if (!text) return;
+    if (!ws || ws.readyState !== 1) { pendingSay = text; if (!ws) start(); return; }
     if (speaking) { stopAudio(); ws.send(JSON.stringify({ type: "interrupt", heard: cynText.slice(0, spokenUpTo) })); }
-    add("you", text);
+    add("you", text); turns++; turnsEl.textContent = `${turns} / ${maxTurns} turns`;
     cynBubble = null; cynText = ""; spokenUpTo = 0;
+    typing.style.display = "flex"; scroll(); setState("idle", "Cynthia is thinking…");
     ws.send(JSON.stringify({ type: "say", text }));
   }
 
   function start() {
     const proto = location.protocol === "https:" ? "wss" : "ws";
     ws = new WebSocket(`${proto}://${location.host}/web-call`);
+    setState("idle", "Connecting…"); statusEl.classList.add("live");
     ws.onopen = () => ws.send(JSON.stringify({ type: "start", profileId: biz.value }));
     ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data);
       if (m.type === "ready") {
-        log.innerHTML = ""; sys(`Connected to ${m.business}. (Demo: up to ${m.maxTurns} turns.)`); setInCall(true);
+        maxTurns = m.maxTurns; turns = 0; turnsEl.textContent = ""; $("bizName").textContent = m.business;
+        setInCall(true);
         if (m.greeting) { add("cyn", m.greeting); speak(m.greeting); }
-      }
-      else if (m.type === "text") {
+        if (pendingSay) { const t = pendingSay; pendingSay = null; setTimeout(() => say(t), 200); }
+      } else if (m.type === "text") {
+        typing.style.display = "none";
         if (!cynBubble) { cynBubble = add("cyn", ""); cynText = ""; spokenUpTo = 0; }
         cynText += m.token; cynBubble.textContent = cynText;
-        // speak whole sentences as they arrive
         const rest = cynText.slice(spokenUpTo);
         const cut = m.last ? rest.length : Math.max(rest.lastIndexOf(". "), rest.lastIndexOf("? "), rest.lastIndexOf("! ")) + 1;
         if (cut > 0) { speak(rest.slice(0, cut)); spokenUpTo += cut; }
         if (m.last) cynBubble = null;
-        log.scrollTop = log.scrollHeight;
-      }
-      else if (m.type === "sms") add("sms", m.body, m.kind === "booking-confirmation" ? "Text to caller" : "Text to owner");
-      else if (m.type === "end") {
-        if (m.action === "transfer") sys(`Cynthia is transferring the call to a person (${m.reason}). On a real call, the owner's phone would ring now.`);
-        else sys("Call ended.");
-      }
-      else if (m.type === "error") sys(m.message);
+        scroll();
+      } else if (m.type === "sms") {
+        add("sms", m.body, m.kind === "booking-confirmation" ? "Text message to you" : "Alert to the business owner");
+      } else if (m.type === "end") {
+        typing.style.display = "none";
+        if (m.action === "transfer") sys("Cynthia is putting you through to a person. On a real call, the owner's phone rings now.");
+      } else if (m.type === "error") { typing.style.display = "none"; sys(m.message); }
     };
-    ws.onclose = () => { setInCall(false); stopListening(); ws = null; sys("Disconnected."); };
+    ws.onclose = () => { ws = null; typing.style.display = "none"; if (listening) rec.abort(); setInCall(false); };
   }
-
-  function stopListening() { if (rec && listening) { rec.stop(); } }
 
   if (rec) {
     rec.lang = "en-GB"; rec.interimResults = false; rec.continuous = false;
-    rec.onstart = () => { listening = true; micBtn.classList.add("listening"); micBtn.textContent = "● Listening…"; };
-    rec.onend = () => { listening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎤 Talk"; };
-    rec.onresult = (e) => { const t = Array.from(e.results).map(r => r[0].transcript).join(" "); say(t); };
-    rec.onerror = (e) => { if (e.error !== "no-speech" && e.error !== "aborted") sys("Microphone: " + e.error); };
+    let heardSomething = false;
+    rec.onstart = () => { listening = true; micBtn.classList.add("listening"); setState("listening", "Listening…"); };
+    rec.onend = () => {
+      listening = false; micBtn.classList.remove("listening");
+      if (ws && !speaking && statusText.textContent === "Listening…") setState("idle", "On call");
+      // silence: keep the line open and listen again, like a real call
+      if (ws && autoListen && !speaking && !heardSomething && typing.style.display !== "flex") setTimeout(maybeListen, 300);
+      heardSomething = false;
+    };
+    rec.onresult = (e) => {
+      // only act on finished phrases; phone browsers also send growing partial results
+      const last = e.results[e.results.length - 1];
+      if (!last || !last.isFinal) return;
+      heardSomething = true;
+      say(last[0].transcript);
+    };
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { autoListen = false; sys("Microphone blocked. You can still type."); }
+    };
   }
 
-  callBtn.onclick = () => { if (ws) { ws.send(JSON.stringify({ type: "hangup" })); ws.close(); stopAudio(); } else start(); };
-  micBtn.onclick = () => { if (!rec) return; if (listening) rec.stop(); else { if (speaking) stopAudio(); rec.start(); } };
+  callBtn.onclick = () => { if (ws) { autoListen = false; ws.send(JSON.stringify({ type: "hangup" })); ws.close(); stopAudio(); } else { autoListen = true; start(); } };
+  micBtn.onclick = () => { if (!rec) return; if (listening) { autoListen = false; rec.stop(); } else { autoListen = true; if (speaking) stopAudio(); try { rec.start(); } catch {} } };
   sendBtn.onclick = () => { say(textIn.value); textIn.value = ""; textIn.focus(); };
   textIn.onkeydown = (e) => { if (e.key === "Enter") sendBtn.click(); };
+  log.addEventListener("click", (e) => { const c = e.target.closest(".chip"); if (c) say(c.dataset.say); });
 })();
 </script>
 </body>

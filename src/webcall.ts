@@ -23,6 +23,8 @@ import { welcomeGreeting } from "./twiml.js";
 export const WEB_MAX_TURNS = 20;
 export const WEB_MAX_CHARS = 300;
 const WEB_IDLE_MS = 3 * 60_000;
+/** Partial transcripts arriving within this window are merged into one turn. */
+export const WEB_MERGE_MS = 900;
 
 /** Calls per IP per hour, to keep the public demo affordable. */
 export class WebCallLimiter {
@@ -66,6 +68,8 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
   let session: CallSession | null = null;
   let turns = 0;
   let idle: NodeJS.Timeout | undefined;
+  let pending = "";
+  let flush: NodeJS.Timeout | undefined;
 
   const send = (msg: object) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
@@ -118,7 +122,9 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
           profile,
           llm: ctx.llm,
           calendar: ctx.calendar,
-          messenger: new PageMessenger((m) => send({ type: "sms", kind: m.kind, body: m.body })),
+          messenger: new PageMessenger((m) => {
+            if (m.kind === "booking-confirmation") send({ type: "sms", kind: m.kind, body: m.body });
+          }),
           stores: ctx.stores,
           clock: ctx.clock,
           send: relay,
@@ -133,14 +139,23 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
         if (!session) return;
         const text = String(msg.text ?? "").trim().slice(0, WEB_MAX_CHARS);
         if (!text) return;
-        if (++turns > WEB_MAX_TURNS) {
-          send({ type: "end", action: "end", reason: "demo-limit", summary: "Demo turn limit reached." });
-          ws.close(1000, "turn limit");
-          return;
-        }
-        const spokenNumber = extractPhone(text);
-        if (spokenNumber) session.setCallerNumber(spokenNumber);
-        void session.handlePrompt(text);
+        // Some phone browsers send growing partial transcripts ("Hi", "Hi my", "Hi my name"...).
+        // Merge anything said within a short window into one turn so each utterance is one AI request.
+        pending = !pending || text.startsWith(pending) ? text : pending.startsWith(text) ? pending : `${pending} ${text}`;
+        if (flush) clearTimeout(flush);
+        flush = setTimeout(() => {
+          const said = pending;
+          pending = "";
+          if (!session || !said) return;
+          if (++turns > WEB_MAX_TURNS) {
+            send({ type: "end", action: "end", reason: "demo-limit", summary: "Demo turn limit reached." });
+            ws.close(1000, "turn limit");
+            return;
+          }
+          const spokenNumber = extractPhone(said);
+          if (spokenNumber) session.setCallerNumber(spokenNumber);
+          void session.handlePrompt(said);
+        }, WEB_MERGE_MS);
         break;
       }
       case "interrupt":
@@ -156,6 +171,7 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
 
   ws.on("close", () => {
     if (idle) clearTimeout(idle);
+    if (flush) clearTimeout(flush);
     const s = session;
     if (!s) return;
     void s.finalize().finally(() => ctx.sessions.delete(s.record.callSid));
