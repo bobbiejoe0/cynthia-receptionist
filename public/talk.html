@@ -29,8 +29,10 @@
     .callcard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
     .avatar-wrap { position: relative; width: 148px; height: 148px; display: grid; place-items: center; margin-top: 6px; }
     .ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; }
-    .avatar { width: 118px; height: 118px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; font-weight: 800;
-      background: radial-gradient(circle at 35% 30%, #35d49a, #167a57 70%); box-shadow: 0 18px 50px rgba(34,176,125,.25); position: relative; z-index: 1; }
+    .avatar { width: 124px; height: 124px; border-radius: 50%; object-fit: cover; object-position: center 20%; background: #fff;
+      border: 3px solid rgba(34,176,125,.7); box-shadow: 0 18px 50px rgba(34,176,125,.25); position: relative; z-index: 1; }
+    .credit { font-size: 10px; color: var(--muted); opacity: .6; margin-top: -8px; }
+    .credit a { color: inherit; }
     .speaking .ring { animation: pulse 1.4s ease-out infinite; border-color: rgba(34,176,125,.55); }
     .speaking .ring.r2 { animation-delay: .45s; }
     .listening .ring { animation: pulse 1.2s ease-out infinite; border-color: rgba(243,179,61,.6); }
@@ -98,7 +100,8 @@
   </div>
 
   <section class="card callcard" id="callcard">
-    <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><div class="avatar">C</div></div>
+    <div class="avatar-wrap"><span class="ring"></span><span class="ring r2"></span><img class="avatar" src="/cynthia.jpg" alt="Cynthia, the AI receptionist" width="124" height="124"></div>
+    <div class="credit">Photo: <a href="https://www.flickr.com/photos/137169575@N04/24704515719" target="_blank" rel="noopener">aqua.mech</a>, CC BY 2.0</div>
     <div class="who"><h2>Cynthia</h2><div class="biz" id="bizName">Virtual receptionist</div></div>
     <div class="status" id="status"><span class="dot"></span><span id="statusText">Ready to call</span><span class="timer" id="timer"></span></div>
 
@@ -130,7 +133,6 @@
     <header><b>Conversation</b><small id="turns"></small></header>
     <div id="log" aria-live="polite">
       <div class="empty" id="empty">
-        Start a call and talk to Cynthia like a real customer.
         <div class="try">
           <button class="chip" data-say="What time are you open on Saturday?">Opening hours</button>
           <button class="chip" data-say="How much is a check-up?">Prices</button>
