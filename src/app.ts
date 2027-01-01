@@ -10,10 +10,11 @@ import { Calendar } from "./calendar.js";
 import { TwilioClient, validateTwilioSignature } from "./twilio.js";
 import { OpenAICompatibleLlm, type LlmClient } from "./agent/llm.js";
 import type { CallSession, HandoffData } from "./agent/session.js";
-import { connectTwiml, dialTwiml, sayTwiml } from "./twiml.js";
+import { connectTwiml, dialTwiml, sayTwiml, whisperTwiml } from "./twiml.js";
 import { handleRelaySocket } from "./relay.js";
 import { handleWebCallSocket, WebCallLimiter } from "./webcall.js";
 import { synthesize, TtsLimiter, TTS_VOICES } from "./tts.js";
+import { OwnerHub } from "./ownerhub.js";
 import { validateProfile } from "./profile.js";
 import type { BusinessProfile } from "./types.js";
 
@@ -25,6 +26,10 @@ export interface AppContext {
   llm: LlmClient;
   clock: () => Date;
   sessions: Map<string, CallSession>;
+  /** Owners online in the owner console, for live transfers from browser calls. */
+  owners: OwnerHub;
+  /** Phone transfers waiting for the owner to accept (whisper briefing), by caller CallSid. */
+  handoffs: Map<string, { business: string; reason: string; summary: string; caller: string; accepted: boolean; at: number }>;
 }
 
 export interface CreateAppOptions {
@@ -46,6 +51,9 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
       opts.llm ??
       new OpenAICompatibleLlm({ baseUrl: cfg.llmBaseUrl, apiKey: cfg.llmApiKey, model: cfg.llmModel, stream: cfg.llmStream, fallbackModels: cfg.llmFallbackModels }, opts.fetchImpl),
     sessions: new Map(),
+    // the owner console needs ADMIN_PASSWORD on a public deployment; open locally
+    owners: new OwnerHub(cfg.adminPassword, Boolean(cfg.adminPassword) || cfg.publicBaseUrl.startsWith("https://")),
+    handoffs: new Map(),
   };
 
   const app = express();
@@ -94,9 +102,20 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     }
     const ownerPhone = p?.handover.ownerPhone || cfg.ownerPhone;
     if (data?.action === "transfer" && ownerPhone) {
+      const callSid = String(req.body.CallSid ?? "");
+      ctx.handoffs.set(callSid, {
+        business: p?.name ?? "the business",
+        reason: data.reason,
+        summary: data.summary,
+        caller: String(req.body.From ?? ""),
+        accepted: false,
+        at: Date.now(),
+      });
+      for (const [k, h] of ctx.handoffs) if (Date.now() - h.at > 3_600_000) ctx.handoffs.delete(k);
       return res.send(
         dialTwiml({
-          say: "Connecting you now.",
+          say: "Please hold while I get someone for you.",
+          whisperUrl: `${cfg.publicBaseUrl}/twilio/whisper?call=${encodeURIComponent(callSid)}&profile=${encodeURIComponent(p?.id ?? "")}`,
           language: lang,
           to: ownerPhone,
           callerId: cfg.twilioPhoneNumber || String(req.body.To ?? ""),
@@ -110,11 +129,45 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     res.send(sayTwiml(failed ? "Sorry, something went wrong on our side. Please call back in a moment. Goodbye." : "Goodbye.", lang));
   });
 
+  // The owner's phone picked up: Cynthia briefs them before they are connected to the caller.
+  app.post("/twilio/whisper", twilioAuth, (req, res) => {
+    const p = profileFor(req);
+    const call = String(req.query.call ?? "");
+    const h = ctx.handoffs.get(call);
+    res.type("text/xml");
+    res.send(
+      whisperTwiml({
+        language: p?.language ?? "en-GB",
+        business: h?.business ?? p?.name ?? "the business",
+        reason: h?.reason ?? "",
+        summary: h?.summary ?? "",
+        caller: h?.caller ?? "",
+        acceptUrl: `${cfg.publicBaseUrl}/twilio/whisper-accept?call=${encodeURIComponent(call)}&profile=${encodeURIComponent(p?.id ?? "")}`,
+      }),
+    );
+  });
+
+  app.post("/twilio/whisper-accept", twilioAuth, (req, res) => {
+    const p = profileFor(req);
+    const h = ctx.handoffs.get(String(req.query.call ?? ""));
+    res.type("text/xml");
+    if (String(req.body.Digits ?? "") === "1" && h) {
+      h.accepted = true;
+      // an empty response ends the whisper and bridges the two calls
+      return res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Say${p?.language ? ` language="${p.language}"` : ""}>Connecting you now.</Say></Response>`);
+    }
+    res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
+  });
+
   app.post("/twilio/dial-status", twilioAuth, async (req, res) => {
     const p = profileFor(req);
     res.type("text/xml");
     const status = String(req.body.DialCallStatus ?? "");
-    if (status === "completed" || status === "answered") return res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
+    const h = ctx.handoffs.get(String(req.body.CallSid ?? ""));
+    ctx.handoffs.delete(String(req.body.CallSid ?? ""));
+    // connected only if the owner pressed 1 after the briefing (a declined whisper also reports "completed")
+    if ((status === "completed" || status === "answered") && (!h || h.accepted))
+      return res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
     const ownerPhone = p?.handover.ownerPhone || cfg.ownerPhone;
     await ctx.twilio.sendSms(
       ownerPhone,
@@ -223,6 +276,19 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
   app.use("/api/admin", adminAuth, admin);
 
   app.get("/talk", (_req, res) => res.sendFile(path.join(publicDir(), "talk.html")));
+  // the owner console signs in over its socket with ADMIN_PASSWORD
+  app.get("/owner", (_req, res) => res.sendFile(path.join(publicDir(), "owner.html")));
+  app.get("/api/owner/status", (_req, res) => res.json({ online: ctx.owners.isOnline() }));
+  // STUN by default; set ICE_SERVERS (JSON list, e.g. with a TURN server) for callers behind strict networks
+  app.get("/api/ice", (_req, res) => {
+    let iceServers: unknown = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }];
+    try {
+      if (process.env.ICE_SERVERS) iceServers = JSON.parse(process.env.ICE_SERVERS);
+    } catch {
+      /* keep the default */
+    }
+    res.json({ iceServers });
+  });
   const ttsLimiter = new TtsLimiter(300);
   app.get("/api/tts", async (req, res) => {
     const text = String(req.query.text ?? "").trim();
@@ -248,6 +314,7 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     const { pathname } = new URL(req.url ?? "/", "http://localhost");
     if (pathname === "/relay") return wss.handleUpgrade(req, socket, head, (ws) => handleRelaySocket(ctx, ws, req));
     if (pathname === "/web-call") return wss.handleUpgrade(req, socket, head, (ws) => handleWebCallSocket(ctx, ws, req, webLimiter));
+    if (pathname === "/owner-ws") return wss.handleUpgrade(req, socket, head, (ws) => ctx.owners.addOwner(ws));
     socket.destroy();
   });
 

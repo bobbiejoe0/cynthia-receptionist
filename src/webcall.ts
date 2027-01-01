@@ -6,6 +6,7 @@ import { CallSession, type RelayOut } from "./agent/session.js";
 import type { Messenger } from "./twilio.js";
 import type { OutboxMessage } from "./types.js";
 import { welcomeGreeting } from "./twiml.js";
+import type { CallerLink } from "./ownerhub.js";
 
 /**
  * "Talk to Cynthia" in the browser. The page does speech-to-text and text-to-speech
@@ -14,7 +15,9 @@ import { welcomeGreeting } from "./twiml.js";
  * grounding rules, booking tools and handovers as a phone call.
  *
  *   in:  start {profileId} | say {text} | interrupt {heard} | hangup
+ *        | rtc {data} | chat {text}            (while talking to a person after a transfer)
  *   out: ready {business, maxTurns} | text {token, last} | sms {kind, body}
+ *        | transfer {stage: ringing|accepted|connected|failed|ended, who} | rtc {data} | chat {from, text}
  *        | end {action, reason, summary} | error {message}
  *
  * Text messages a real call would send (booking confirmations, owner alerts) are
@@ -23,6 +26,8 @@ import { welcomeGreeting } from "./twiml.js";
 export const WEB_MAX_TURNS = 20;
 export const WEB_MAX_CHARS = 300;
 const WEB_IDLE_MS = 3 * 60_000;
+/** While on hold or talking to a person there may be long silences on the socket. */
+const WEB_TRANSFER_IDLE_MS = 30 * 60_000;
 /** Partial transcripts arriving within this window are merged into one turn. */
 export const WEB_MERGE_MS = 900;
 
@@ -75,13 +80,16 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
   let idle: NodeJS.Timeout | undefined;
   let pending = "";
   let flush: NodeJS.Timeout | undefined;
+  /** Warm transfer in progress (ringing the owner or talking to them). */
+  let transferId: string | null = null;
+  let human = false;
 
   const send = (msg: object) => {
     if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
   };
   const bumpIdle = () => {
     if (idle) clearTimeout(idle);
-    idle = setTimeout(() => ws.close(4008, "idle"), WEB_IDLE_MS);
+    idle = setTimeout(() => ws.close(4008, "idle"), transferId ? WEB_TRANSFER_IDLE_MS : WEB_IDLE_MS);
     idle.unref?.();
   };
   bumpIdle();
@@ -110,6 +118,29 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
           return;
         }
         const callSid = `WEB${crypto.randomUUID().replace(/-/g, "").slice(0, 29)}`;
+        const who = profile.handover.ownerLabel ?? "the team";
+        const link: CallerLink = {
+          send,
+          accepted: () => send({ type: "transfer", stage: "accepted", who }),
+          connected: () => {
+            human = true;
+            session?.transferConnected();
+            send({ type: "transfer", stage: "connected", who });
+          },
+          failed: (why) => {
+            transferId = null;
+            send({ type: "transfer", stage: "failed", who });
+            session?.transferFailed(why);
+            bumpIdle();
+          },
+          ownerLeft: () => {
+            transferId = null;
+            human = false;
+            send({ type: "transfer", stage: "ended", who });
+            setTimeout(() => ws.close(1000, "owner hung up"), 300);
+          },
+          log: (from, text) => session?.logHuman(from, text),
+        };
         const relay = (m: RelayOut) => {
           if (m.type === "text") send({ type: "text", token: m.token, last: m.last });
           else {
@@ -134,14 +165,54 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
           clock: ctx.clock,
           send: relay,
           call: { callSid, from: "", to: "web", direction: "web" },
+          transferAvailable: () => ctx.owners.isOnline(),
+          onTransfer: (reason, summary, briefing) => {
+            const rec = session!.record;
+            const id = ctx.owners.ring(
+              {
+                business: profile.name,
+                profileId: profile.id,
+                reason,
+                summary,
+                callerNumber: rec.from,
+                transcript: rec.transcript
+                  .filter((l) => l.role !== "system")
+                  .map((l) => ({ role: l.role === "caller" ? ("caller" as const) : ("cynthia" as const), text: l.text.replace(/^\(greeting\) /, "") })),
+              },
+              link,
+            );
+            if (!id) {
+              // the owner went offline a moment ago
+              setTimeout(() => session?.transferFailed("no-answer"), 0);
+              return;
+            }
+            transferId = id;
+            bumpIdle();
+            send({ type: "transfer", stage: "ringing", who });
+            void briefing.then((s) => transferId === id && ctx.owners.briefing(id, s));
+          },
         });
         ctx.sessions.set(callSid, session);
         send({ type: "ready", business: profile.name, maxTurns: WEB_MAX_TURNS, greeting: welcomeGreeting(profile) });
         console.log(`[webcall] ${callSid} started (${profile.id})`);
         break;
       }
+      case "rtc": {
+        // WebRTC offer/answer/ICE for the live audio with the owner (small JSON only)
+        if (!human || !transferId || JSON.stringify(msg.data ?? null).length > 20_000) return;
+        ctx.owners.fromCaller(transferId, { type: "rtc", data: msg.data });
+        break;
+      }
+      case "chat": {
+        if (!human || !transferId) return;
+        const text = cleanSpeech(String(msg.text ?? "")).slice(0, WEB_MAX_CHARS);
+        if (!text) return;
+        ctx.owners.fromCaller(transferId, { type: "chat", text });
+        session?.logHuman("caller", text);
+        break;
+      }
       case "say": {
-        if (!session) return;
+        if (!session || transferId) return;
         const text = cleanSpeech(String(msg.text ?? "")).slice(0, WEB_MAX_CHARS);
         if (!text) return;
         // Some phone browsers send growing partial transcripts ("Hi", "Hi my", "Hi my name"...).
@@ -178,6 +249,7 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
   ws.on("close", () => {
     if (idle) clearTimeout(idle);
     if (flush) clearTimeout(flush);
+    if (transferId) ctx.owners.callerLeft(transferId);
     const s = session;
     if (!s) return;
     void s.finalize().finally(() => ctx.sessions.delete(s.record.callSid));

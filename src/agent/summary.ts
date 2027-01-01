@@ -16,7 +16,12 @@ export function factualSummary(rec: CallRecord, stores: Stores): string {
   return parts.join(" ");
 }
 
-export async function summarizeCall(llm: LlmClient, p: BusinessProfile, rec: CallRecord, stores: Stores): Promise<string> {
+const AFTER_CALL = (p: BusinessProfile, facts: string) =>
+  `Summarise this phone call to ${p.name} for the business owner in at most 2 short sentences. Include what the caller wanted, what was booked or promised, and any follow-up the owner must do. Facts that are certainly true: ${facts}`;
+const BRIEFING = (p: BusinessProfile, facts: string) =>
+  `You are briefing the person at ${p.name} who is about to take over this live call. In at most 2 short sentences, tell them who is calling (their name if given), what they want and any details already given (service, date, problem). Do not mention the transfer or the receptionist. If the caller has not said what it is about, say so. Facts that are certainly true: ${facts}`;
+
+export async function summarizeCall(llm: LlmClient, p: BusinessProfile, rec: CallRecord, stores: Stores, mode: "after-call" | "briefing" = "after-call"): Promise<string> {
   const facts = factualSummary(rec, stores);
   const callerTurns = rec.transcript.filter((l) => l.role === "caller").length;
   if (callerTurns === 0) return facts;
@@ -33,7 +38,7 @@ export async function summarizeCall(llm: LlmClient, p: BusinessProfile, rec: Cal
       messages: [
         {
           role: "system",
-          content: `Summarise this phone call to ${p.name} for the business owner in at most 2 short sentences. Include what the caller wanted, what was booked or promised, and any follow-up the owner must do. Facts that are certainly true: ${facts}`,
+          content: mode === "briefing" ? BRIEFING(p, facts) : AFTER_CALL(p, facts),
         },
         { role: "user", content: transcript },
       ],

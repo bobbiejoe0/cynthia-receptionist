@@ -126,13 +126,15 @@ describe("grounded answering: call session with a mock LLM", () => {
 
   test("asking for a person during opening hours transfers without calling the LLM", async () => {
     const env = testEnv();
-    const llm = new ScriptedLlm([]);
+    const llm = new ScriptedLlm([{ text: "Caller asked for a person.", toolCalls: [] }]);
     const { session, sent } = makeSession(env, llm);
     await session.handlePrompt("Can I talk to a real person?");
-    assert.equal(llm.requests.length, 0);
+    // the decision never waits for the model; the only request writes the owner's briefing
+    assert.equal(llm.requests.filter((r) => r.tools).length, 0);
     const end = sent.find((m) => m.type === "end");
     assert.ok(end && end.type === "end");
     assert.equal(JSON.parse(end.handoffData).action, "transfer");
+    assert.equal(JSON.parse(end.handoffData).summary, "Caller asked for a person.");
     assert.equal(session.record.outcome, "handover");
     env.cleanup();
   });

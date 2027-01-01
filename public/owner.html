@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Owner Console</title>
+  <meta name="description" content="Take live calls that Cynthia, your AI receptionist, transfers to you." />
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b1020; --panel: #121a30; --panel2: #18223d; --line: #263256;
+      --text: #eef2fb; --muted: #94a0c4; --brand: #22b07d; --cyn: #1c6e58;
+      --you: #2a3560; --danger: #e5484d; --gold: #f3b33d; --blue: #6ea8ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: radial-gradient(1200px 600px at 50% -10%, #1a2550 0%, var(--bg) 60%); color: var(--text);
+      font-family: Inter, system-ui, Segoe UI, Arial, sans-serif; min-height: 100%; }
+    main { max-width: 880px; margin: 0 auto; padding: 28px 16px 40px; display: grid; gap: 20px; }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
+    .brand h1 span { color: var(--gold); }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .pill { font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); display: inline-flex; align-items: center; gap: 8px; }
+    .pill i { width: 8px; height: 8px; border-radius: 50%; background: #56607f; }
+    .pill.on { color: #b9f3dc; background: rgba(34,176,125,.14); border-color: rgba(34,176,125,.35); }
+    .pill.on i { background: var(--brand); box-shadow: 0 0 0 4px rgba(34,176,125,.2); }
+    .card { background: linear-gradient(180deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+    .card h2 { margin: 0 0 6px; font-size: 18px; }
+    .muted { color: var(--muted); font-size: 14px; line-height: 1.55; }
+    input { width: 100%; background: #0f1630; color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 15px; }
+    input:focus { outline: none; border-color: var(--brand); }
+    .btn { border: 0; border-radius: 14px; padding: 13px 18px; font: inherit; font-weight: 700; cursor: pointer; color: #fff; background: var(--brand); }
+    .btn.red { background: var(--danger); } .btn.ghost { background: #1d2850; border: 1px solid var(--line); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .err { color: #ff9ea1; font-size: 14px; min-height: 18px; }
+    .hidden { display: none !important; }
+
+    .idle { text-align: center; padding: 40px 22px; }
+    .idle .big { width: 86px; height: 86px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center; background: rgba(34,176,125,.12); border: 2px solid rgba(34,176,125,.4); }
+    .idle .big svg { width: 36px; height: 36px; color: var(--brand); }
+    .idle.waiting .big { animation: breathe 2.6s ease-in-out infinite; }
+    @keyframes breathe { 50% { box-shadow: 0 0 0 14px rgba(34,176,125,.08); } }
+
+    .ring { border-color: var(--gold); box-shadow: 0 0 0 0 rgba(243,179,61,.5); animation: ringing 1.2s ease-out infinite; }
+    @keyframes ringing { 0% { box-shadow: 0 0 0 0 rgba(243,179,61,.45); } 100% { box-shadow: 0 0 0 18px rgba(243,179,61,0); } }
+    .call-head { display: flex; align-items: center; gap: 16px; }
+    .call-head img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); }
+    .call-head .t { flex: 1; min-width: 0; }
+    .call-head b { font-size: 18px; display: block; }
+    .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: rgba(243,179,61,.15); color: #ffd98a; margin-top: 4px; }
+    .count { font-variant-numeric: tabular-nums; color: var(--gold); font-weight: 700; }
+    .brief { margin: 16px 0; padding: 14px 16px; border-radius: 14px; background: #0f1630; border: 1px solid var(--line); line-height: 1.55; }
+    .brief small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+    details summary { cursor: pointer; color: var(--muted); font-size: 14px; font-weight: 600; }
+    .tx { margin-top: 10px; max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .line { padding: 9px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; max-width: 88%; }
+    .line.cynthia { background: var(--cyn); align-self: flex-start; }
+    .line.caller { background: var(--you); align-self: flex-end; }
+    .line.owner { background: #3a2c63; align-self: flex-end; }
+    .line.sys { align-self: center; color: var(--muted); font-size: 13px; background: none; }
+    .actions { display: flex; gap: 12px; margin-top: 16px; }
+    .actions .btn { flex: 1; padding: 16px; font-size: 16px; }
+
+    .live-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .wave { display: flex; gap: 4px; align-items: center; height: 22px; }
+    .wave span { width: 4px; border-radius: 2px; background: var(--brand); height: 6px; animation: wave 1s ease-in-out infinite; }
+    .wave span:nth-child(2) { animation-delay: .1s; } .wave span:nth-child(3) { animation-delay: .2s; } .wave span:nth-child(4) { animation-delay: .3s; }
+    @keyframes wave { 50% { height: 20px; } }
+    .chat { display: flex; gap: 10px; margin-top: 12px; }
+    .chat input { flex: 1; min-width: 0; }
+    #history .line { max-width: 100%; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div>
+      <h1>Owner <span>Console</span></h1>
+      <p>Cynthia rings you here when a caller needs a person.</p>
+    </div>
+    <span class="pill" id="pill"><i></i><span id="pillText">Offline</span></span>
+  </div>
+
+  <!-- sign in -->
+  <section class="card" id="signin">
+    <h2>Sign in</h2>
+    <p class="muted">Keep this page open on your laptop or phone. When a caller asks for a person, Cynthia holds the call, rings you here and tells you what it's about.</p>
+    <div class="row" style="margin-top:14px">
+      <input id="pw" type="password" placeholder="Owner password" autocomplete="current-password" style="flex:1;min-width:200px" />
+      <button class="btn" id="go">Go online</button>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <!-- waiting -->
+  <section class="card idle hidden" id="waiting">
+    <div class="big"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg></div>
+    <h2>You're online</h2>
+    <p class="muted">Cynthia is answering your calls. This page will ring when someone needs you.</p>
+    <button class="btn ghost" id="offline" style="margin-top:10px">Go offline</button>
+  </section>
+
+  <!-- incoming / briefing -->
+  <section class="card hidden" id="incoming">
+    <div class="call-head">
+      <img src="/cynthia.jpg" alt="" />
+      <div class="t">
+        <b id="inTitle">Incoming transfer</b>
+        <span class="tag" id="inReason"></span>
+      </div>
+      <span class="count" id="inCount"></span>
+    </div>
+    <div class="brief"><small>Cynthia's briefing</small><span id="inSummary">Preparing a summary…</span></div>
+    <div class="muted" id="inCaller"></div>
+    <details open><summary>Full conversation so far</summary><div class="tx" id="inTx"></div></details>
+    <div class="actions" id="ringActions">
+      <button class="btn red" id="decline">Decline</button>
+      <button class="btn" id="accept">Accept</button>
+    </div>
+    <div class="actions hidden" id="briefActions">
+      <button class="btn" id="join">Join the call now</button>
+    </div>
+  </section>
+
+  <!-- live call -->
+  <section class="card hidden" id="live">
+    <div class="live-head">
+      <div><h2 id="liveTitle">On the call</h2><div class="muted" id="liveSub"></div></div>
+      <div class="row"><div class="wave" id="wave"><span></span><span></span><span></span><span></span></div><span class="count" id="liveTimer"></span></div>
+    </div>
+    <div class="tx" id="liveTx" style="max-height:300px;margin-top:14px"></div>
+    <div class="chat">
+      <input id="chatIn" placeholder="Type to the caller (if audio drops)" maxlength="500" />
+      <button class="btn ghost" id="chatSend">Send</button>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="mute">Mute</button>
+      <button class="btn red" id="hangup">Hang up</button>
+    </div>
+    <audio id="remote" autoplay playsinline></audio>
+  </section>
+
+  <section class="card hidden" id="historyCard">
+    <h2>Today</h2>
+    <div class="tx" id="history"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const show = (id, on) => $(id).classList.toggle("hidden", !on);
+  let ws = null, online = false, password = "", current = null, countdown = null, liveTick = null;
+  let pc = null, localStream = null, pendingIce = [], muted = false, reconnectDelay = 1000, briefAudio = null;
+  let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+  fetch("/api/ice").then(r => r.json()).then(j => { if (Array.isArray(j.iceServers) && j.iceServers.length) iceServers = j.iceServers; }).catch(() => {});
+
+  const REASONS = { "asked-for-person": "Asked for a person", upset: "Caller is unhappy", "unknown-question": "Question Cynthia couldn't answer" };
+  const WHY = { "asked-for-person": "they asked to speak to a person", upset: "they sound unhappy", "unknown-question": "they asked something I couldn't answer" };
+
+  function setPill(on, text) { $("pill").classList.toggle("on", on); $("pillText").textContent = text; }
+  function line(box, cls, text) { const d = document.createElement("div"); d.className = "line " + cls; d.textContent = text; $(box).appendChild(d); $(box).scrollTop = $(box).scrollHeight; }
+  function history(text) { show("historyCard", true); line("history", "sys", new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) + " · " + text); }
+  function screen(name) { for (const s of ["signin", "waiting", "incoming", "live"]) show(s, s === name); $("waiting").classList.toggle("waiting", name === "waiting"); }
+
+  // ---------- ringtone (no audio files needed) ----------
+  let actx = null, ringTimer = null;
+  function beep(f, t0, d) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.18, t0 + .02); g.gain.linearRampToValueAtTime(0, t0 + d);
+    o.start(t0); o.stop(t0 + d + .05);
+  }
+  function startRing() {
+    stopRing(); if (!actx) return;
+    const once = () => { const t = actx.currentTime; beep(880, t, .35); beep(660, t + .4, .35); beep(880, t + 1.0, .35); beep(660, t + 1.4, .35); };
+    once(); ringTimer = setInterval(once, 3000);
+    if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
+  }
+  function stopRing() { clearInterval(ringTimer); ringTimer = null; }
+
+  // ---------- connection ----------
+  function connect() {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    ws = new WebSocket(`${proto}://${location.host}/owner-ws`);
+    ws.onopen = () => ws.send(JSON.stringify({ type: "hello", password }));
+    ws.onmessage = (ev) => handle(JSON.parse(ev.data));
+    ws.onclose = () => {
+      ws = null;
+      if (current) endLive("Connection lost");
+      if (online) { setPill(false, "Reconnecting…"); setTimeout(connect, reconnectDelay); reconnectDelay = Math.min(reconnectDelay * 2, 15000); }
+    };
+  }
+  const send = (m) => ws && ws.readyState === 1 && ws.send(JSON.stringify(m));
+
+  function handle(m) {
+    if (m.type === "denied") { online = false; screen("signin"); setPill(false, "Offline"); $("err").textContent = "Wrong password."; return; }
+    if (m.type === "welcome") { reconnectDelay = 1000; setPill(true, "Online"); if (!current) screen("waiting"); return; }
+    if (m.type === "ring") return ring(m.call);
+    if (!current || m.id !== current.id) return;
+    if (m.type === "briefing") { current.summary = m.summary; $("inSummary").textContent = m.summary; }
+    else if (m.type === "taken") { clearRing(); history("Taken by someone else"); backToWaiting(); }
+    else if (m.type === "missed") { clearRing(); history(`Missed call from ${current.business}`); backToWaiting(); }
+    else if (m.type === "connected") startLive();
+    else if (m.type === "rtc") onRtc(m.data);
+    else if (m.type === "chat") line("liveTx", "caller", m.text);
+    else if (m.type === "caller-left") { if (pc || $("live").classList.contains("hidden") === false) endLive("The caller hung up"); else { clearRing(); history("Caller hung up while waiting"); backToWaiting(); } }
+  }
+
+  // ---------- incoming ----------
+  function ring(call) {
+    if (current) return; // already busy with a call
+    current = call;
+    $("inTitle").textContent = `${call.business} · caller on hold`;
+    $("inReason").textContent = REASONS[call.reason] || "Needs the team";
+    $("inSummary").textContent = call.summary && !/^Caller said:/.test(call.summary) ? call.summary : "Preparing a summary…";
+    $("inCaller").textContent = call.callerNumber ? `Caller's number: ${call.callerNumber}` : "The caller hasn't given a number yet.";
+    $("inTx").innerHTML = "";
+    for (const l of call.transcript || []) line("inTx", l.role, (l.role === "cynthia" ? "Cynthia: " : "Caller: ") + l.text);
+    show("ringActions", true); show("briefActions", false);
+    $("incoming").classList.add("ring");
+    screen("incoming"); setPill(true, "Incoming call");
+    startRing();
+    const until = Date.now() + 30000;
+    countdown = setInterval(() => { const s = Math.max(0, Math.ceil((until - Date.now()) / 1000)); $("inCount").textContent = s + "s"; }, 250);
+    if ("Notification" in window && Notification.permission === "granted" && document.hidden) {
+      try { new Notification("Cynthia: a caller needs you", { body: `${call.business}: ${REASONS[call.reason] || "transfer"}`, icon: "/cynthia.jpg", requireInteraction: true }); } catch {}
+    }
+  }
+  function clearRing() { stopRing(); clearInterval(countdown); $("inCount").textContent = ""; $("incoming").classList.remove("ring"); }
+  function backToWaiting() { current = null; if (briefAudio) { briefAudio.pause(); briefAudio = null; } screen(online ? "waiting" : "signin"); setPill(online, online ? "Online" : "Offline"); }
+
+  $("accept").onclick = () => {
+    if (!current) return;
+    clearRing(); send({ type: "accept", id: current.id });
+    show("ringActions", false); show("briefActions", true); setPill(true, "Briefing");
+    // get the microphone ready while Cynthia briefs you
+    navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => { localStream = s; }).catch(() => {});
+    const summary = current.summary && !/^Caller said:/.test(current.summary) ? current.summary : "";
+    const text = `Hi, it's Cynthia. I have a caller from ${current.business} on hold because ${WHY[current.reason] || "they need the team"}. ${summary} I'll connect you now.`;
+    briefAudio = new Audio(`/api/tts?voice=libby&text=${encodeURIComponent(text)}`);
+    const join = () => { if (current && !$("briefActions").classList.contains("hidden")) $("join").click(); };
+    briefAudio.onended = join; briefAudio.onerror = join;
+    briefAudio.play().catch(join);
+  };
+  $("decline").onclick = () => { if (!current) return; clearRing(); send({ type: "decline", id: current.id }); history(`Declined a call from ${current.business}`); backToWaiting(); };
+  $("join").onclick = () => { if (!current) return; if (briefAudio) { briefAudio.pause(); briefAudio = null; } show("briefActions", false); send({ type: "join", id: current.id }); };
+
+  // ---------- live call (WebRTC, owner makes the offer) ----------
+  async function startLive() {
+    screen("live"); setPill(true, "On a call");
+    $("liveTitle").textContent = "You're talking to the caller";
+    $("liveSub").textContent = current.business + (current.callerNumber ? " · " + current.callerNumber : "");
+    $("liveTx").innerHTML = ""; line("liveTx", "sys", "Connected. Say hello, the caller can hear you.");
+    const t0 = Date.now();
+    liveTick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("liveTimer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
+    try {
+      if (!localStream) localStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch { line("liveTx", "sys", "Microphone blocked. You can still type to the caller below."); }
+    pc = new RTCPeerConnection({ iceServers });
+    if (localStream) for (const t of localStream.getTracks()) pc.addTrack(t, localStream);
+    else pc.addTransceiver("audio", { direction: "recvonly" });
+    pc.ontrack = (e) => { $("remote").srcObject = e.streams[0]; $("remote").play().catch(() => {}); };
+    pc.onicecandidate = (e) => { if (e.candidate && current) send({ type: "rtc", id: current.id, data: { candidate: e.candidate } }); };
+    pc.onconnectionstatechange = () => {
+      if (pc && pc.connectionState === "failed") line("liveTx", "sys", "Audio couldn't connect on this network. Keep talking by text below.");
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    send({ type: "rtc", id: current.id, data: { sdp: pc.localDescription } });
+  }
+  async function onRtc(data) {
+    if (!pc) return;
+    try {
+      if (data.sdp) { await pc.setRemoteDescription(data.sdp); for (const c of pendingIce) await pc.addIceCandidate(c); pendingIce = []; }
+      else if (data.candidate) { if (pc.remoteDescription) await pc.addIceCandidate(data.candidate); else pendingIce.push(data.candidate); }
+    } catch {}
+  }
+  function endLive(why) {
+    clearInterval(liveTick); $("liveTimer").textContent = "";
+    if (pc) { pc.close(); pc = null; }
+    if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+    pendingIce = []; muted = false; $("mute").textContent = "Mute";
+    if (current) history(`${why} · ${current.business}`);
+    backToWaiting();
+  }
+  $("hangup").onclick = () => { if (current) send({ type: "hangup", id: current.id }); endLive("You ended the call"); };
+  $("mute").onclick = () => { muted = !muted; localStream?.getAudioTracks().forEach(t => t.enabled = !muted); $("mute").textContent = muted ? "Unmute" : "Mute"; $("wave").style.opacity = muted ? .3 : 1; };
+  $("chatSend").onclick = () => { const t = $("chatIn").value.trim(); if (!t || !current) return; send({ type: "chat", id: current.id, text: t }); line("liveTx", "owner", t); $("chatIn").value = ""; };
+  $("chatIn").onkeydown = (e) => { if (e.key === "Enter") $("chatSend").click(); };
+
+  // ---------- sign in ----------
+  function goOnline() {
+    password = $("pw").value; $("err").textContent = "";
+    // a tap unlocks sound for the ringtone
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {}
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
+    online = true; setPill(false, "Connecting…"); connect();
+  }
+  $("go").onclick = goOnline;
+  $("pw").onkeydown = (e) => { if (e.key === "Enter") goOnline(); };
+  $("offline").onclick = () => { online = false; if (ws) ws.close(); screen("signin"); setPill(false, "Offline"); };
+})();
+</script>
+</body>
+</html>

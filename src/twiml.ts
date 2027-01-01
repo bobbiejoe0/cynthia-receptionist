@@ -52,6 +52,20 @@ export function sayTwiml(text: string, language = "en-GB", then: "hangup" | "" =
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Say${attrs({ language })}>${xmlEscape(text)}</Say>${then === "hangup" ? "<Hangup/>" : ""}</Response>`;
 }
 
-export function dialTwiml(opts: { say: string; language: string; to: string; callerId: string; action: string }): string {
-  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say${attrs({ language: opts.language })}>${xmlEscape(opts.say)}</Say><Dial${attrs({ callerId: opts.callerId, timeout: "20", action: opts.action })}><Number>${xmlEscape(opts.to)}</Number></Dial></Response>`;
+export function dialTwiml(opts: { say: string; language: string; to: string; callerId: string; action: string; whisperUrl?: string }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say${attrs({ language: opts.language })}>${xmlEscape(opts.say)}</Say><Dial${attrs({ callerId: opts.callerId, timeout: "25", action: opts.action })}><Number${attrs({ url: opts.whisperUrl })}>${xmlEscape(opts.to)}</Number></Dial></Response>`;
+}
+
+/** Played to the owner only, before they are connected: why they are needed, then press 1 to take the call. */
+export function whisperTwiml(o: { language: string; business: string; reason: string; summary: string; caller: string; acceptUrl: string }): string {
+  const reasons: Record<string, string> = {
+    "asked-for-person": "they asked to speak to a person",
+    upset: "they sound unhappy",
+    "unknown-question": "they asked something I couldn't answer",
+  };
+  const why = reasons[o.reason] ?? "they need help from the team";
+  const from = o.caller ? ` from ${o.caller.replace(/(\d)/g, "$1 ").trim()}` : "";
+  const text = `Hi, it's Cynthia from ${o.business}. I have a caller${from} on hold because ${why}. ${o.summary} Press 1 to take the call, or hang up and I'll take a message.`;
+  const say = `<Say${attrs({ language: o.language })}>${xmlEscape(text)}</Say>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather${attrs({ numDigits: "1", timeout: "8", action: o.acceptUrl })}>${say}</Gather><Hangup/></Response>`;
 }

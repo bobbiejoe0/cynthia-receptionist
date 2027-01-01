@@ -32,6 +32,10 @@ export interface SessionDeps {
   clock: () => Date;
   send: (msg: RelayOut) => void;
   call: { callSid: string; from: string; to: string; direction: string };
+  /** Browser calls: is a person available to take a live transfer right now? */
+  transferAvailable?: () => boolean;
+  /** Browser calls: hold the caller and ring the owner instead of ending the session. */
+  onTransfer?: (reason: string, summary: string, briefing: Promise<string>) => void;
 }
 
 export interface HandoffData {
@@ -74,6 +78,8 @@ export class CallSession {
   private lastAssistantIdx = -1;
   private turnActive = false;
   private errorAlertSent = false;
+  /** On hold or talking to a person (browser warm transfer): Cynthia stays quiet. */
+  private held = false;
   /** Resolves when the current turn has finished (used by tests / simulator). */
   idle: Promise<void> = Promise.resolve();
 
@@ -137,7 +143,9 @@ export class CallSession {
       callerNumber: this.d.call.from,
       ownerPhone: this.ownerPhone,
       canTransfer: () =>
-        this.d.profile.handover.mode === "transfer" && Boolean(this.ownerPhone) && isOpenNow(this.d.profile, this.d.clock()),
+        this.d.transferAvailable
+          ? this.d.transferAvailable()
+          : this.d.profile.handover.mode === "transfer" && Boolean(this.ownerPhone) && isOpenNow(this.d.profile, this.d.clock()),
       onBooked: (b: Booking) => {
         this.record.bookingIds.push(b.id);
         this.log("system", `Booked ${b.serviceName} on ${b.date} at ${b.time} for ${b.customerName} (${b.id})`);
@@ -151,7 +159,7 @@ export class CallSession {
 
   /** Caller finished speaking (ConversationRelay "prompt" with last=true). */
   handlePrompt(rawText: string): Promise<void> {
-    if (this.ended) return Promise.resolve();
+    if (this.ended || this.held) return Promise.resolve();
     this.abort?.abort();
     const seq = ++this.turnSeq;
     const run = this.runTurn(rawText, seq).catch((err) => {
@@ -286,14 +294,63 @@ export class CallSession {
     this.finishSpeech();
     this.record.outcome = "handover";
     this.save();
-    await this.endRelay({ action: "transfer", reason, summary, profileId: this.d.profile.id });
+    // brief the person who picks up: what the caller wants and what happened so far
+    const briefing = this.briefing(summary);
+    if (this.d.onTransfer) {
+      this.held = true;
+      this.d.onTransfer(reason, summary, briefing);
+      return;
+    }
+    await this.endRelay(briefing.then((s) => ({ action: "transfer" as const, reason, summary: s, profileId: this.d.profile.id })));
+  }
+
+  /** A short AI summary of the call so far for the owner, falling back to the handover note. */
+  private briefing(fallback: string): Promise<string> {
+    const cap = new Promise<string>((r) => setTimeout(() => r(fallback), 6000).unref?.());
+    const ai = summarizeCall(this.d.llm, this.d.profile, this.record, this.d.stores, "briefing").catch(() => fallback);
+    return Promise.race([ai, cap]).then((s) => s || fallback);
+  }
+
+  /** Browser warm transfer: nobody picked up, so Cynthia comes back and takes a message. */
+  transferFailed(why: "declined" | "no-answer"): void {
+    if (!this.held || this.ended) return;
+    this.held = false;
+    this.cutTurn = false;
+    this.spokenThisTurn = "";
+    const who = this.d.profile.handover.ownerLabel ?? "the team";
+    this.record.handover = { reason: this.record.handover?.reason ?? "transfer", mode: "callback", at: this.d.clock().toISOString() };
+    this.record.outcome = "callback";
+    this.log("system", `Transfer not answered (${why})`);
+    void this.d.messenger.sendSms(this.ownerPhone, `Cynthia alert (${this.d.profile.name}): you missed a transferred caller ${this.d.call.from || "(no number yet)"}. Please call them back.`, "owner-alert");
+    const line = this.d.call.from
+      ? `Sorry, ${who} couldn't pick up just now. I've passed on your details and they'll call you back on your number. Is there anything else I can help with meanwhile?`
+      : `Sorry, ${who} couldn't pick up just now. Could I take your name and mobile number, with the country code, so they can call you back?`;
+    this.speak(line);
+    this.pushAssistant(line);
+    this.finishSpeech();
+    this.save();
+  }
+
+  /** Browser warm transfer: the owner joined and is now talking to the caller. */
+  transferConnected(): void {
+    this.record.outcome = "handover";
+    this.log("system", "Owner joined the call");
+    this.save();
+  }
+
+  /** Lines said while the caller talks to a person (kept in the call record). */
+  logHuman(who: "caller" | "owner", text: string): void {
+    this.log(who === "caller" ? "caller" : "system", who === "owner" ? `Owner: ${text}` : text);
+    this.save();
   }
 
   /** Let the last line finish playing, then hand the call back to TwiML (connect action URL). */
-  private async endRelay(data: HandoffData): Promise<void> {
+  private async endRelay(data: HandoffData | Promise<HandoffData>): Promise<void> {
     if (this.ended) return;
     const wait = Math.min(12_000, this.spokenThisTurn.length * this.d.cfg.speechMsPerChar);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    data = await data;
+    if (this.ended) return;
     this.ended = true;
     this.d.send({ type: "end", handoffData: JSON.stringify(data) });
   }

@@ -93,6 +93,10 @@
     @keyframes in { from { opacity: 0; transform: translateY(4px); } }
     .cyn { background: var(--cyn); align-self: flex-start; border-bottom-left-radius: 6px; }
     .you { background: var(--you); align-self: flex-end; border-bottom-right-radius: 6px; }
+    .owner { background: #3a2c63; align-self: flex-start; border-bottom-left-radius: 6px; }
+    .msg b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-bottom: 3px; }
+    .hold .halo { opacity: 1; background: conic-gradient(from 0deg, #6ea8ff, #cfe0ff, #6ea8ff, #2b4f9a, #6ea8ff); animation: spin 6s linear infinite; }
+    .human .halo { opacity: 1; background: conic-gradient(from 0deg, #a78bfa, #e3d7ff, #a78bfa, #5b3fb3, #a78bfa); animation: spin 3s linear infinite; }
     .sys { align-self: center; color: var(--muted); font-size: 13px; text-align: center; max-width: 90%; }
     .sms { align-self: flex-start; background: #f5f7fb; color: #12172a; border-radius: 16px; max-width: 80%; padding: 12px 14px; font-size: 14px; line-height: 1.45; border-left: 4px solid var(--brand); }
     .sms b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #5a6483; margin-bottom: 4px; }
@@ -165,6 +169,7 @@
     </div>
   </section>
 </main>
+<audio id="remoteAudio" autoplay playsinline></audio>
 <p class="credit">Photo by <a href="https://www.flickr.com/photos/137169575@N04/24704515719" target="_blank" rel="noopener">aqua.mech</a> (CC BY 2.0)</p>
 
 <script>
@@ -177,6 +182,11 @@
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
   const rec = Rec ? new Rec() : null;
   let listening = false, autoListen = true;
+  // warm transfer to a person: "" | "ringing" | "accepted" | "connected"
+  let transfer = "", ownerWho = "", holdPending = false, pc = null, micStream = null, pendingIce = [];
+  let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+  fetch("/api/ice").then(r => r.json()).then(j => { if (Array.isArray(j.iceServers) && j.iceServers.length) iceServers = j.iceServers; }).catch(() => {});
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
   fetch("/api/demo/info").then(r => r.json()).then(info => {
     for (const p of info.profiles || []) {
@@ -190,6 +200,8 @@
     card.classList.toggle("speaking", s === "speaking");
     card.classList.toggle("listening", s === "listening");
     card.classList.toggle("thinking", s === "thinking");
+    card.classList.toggle("hold", s === "hold");
+    card.classList.toggle("human", s === "human");
     card.classList.toggle("oncall", !!ws);
     statusEl.classList.toggle("live", !!ws);
     statusText.textContent = text;
@@ -208,7 +220,12 @@
   const audioQueue = []; let current = null;
   function playNext() {
     if (current) return;
-    if (!audioQueue.length) { speaking = false; if (ws) { setState("idle", "On call"); maybeListen(); } return; }
+    if (!audioQueue.length) {
+      speaking = false;
+      if (holdPending) { holdPending = false; if (transfer === "ringing" || transfer === "accepted") { startHold(); setState("hold", `On hold · ringing ${ownerWho}`); } return; }
+      if (ws && !transfer) { setState("idle", "On call"); maybeListen(); }
+      return;
+    }
     current = audioQueue.shift(); speaking = true; setState("speaking", "Cynthia is speaking");
     current.onended = current.onerror = () => { current = null; playNext(); };
     current.play().catch(() => { current = null; playNext(); });
@@ -228,7 +245,53 @@
   }
 
   // after Cynthia finishes speaking, listen automatically, like a real phone call
-  function maybeListen() { if (rec && autoListen && ws && !listening && !speaking) { try { rec.start(); } catch {} } }
+  function maybeListen() { if (rec && autoListen && ws && !transfer && !listening && !speaking) { try { rec.start(); } catch {} } }
+
+  // gentle hold music made in the browser (no audio files)
+  let actx = null, holdTimer = null;
+  function startHold() {
+    stopHold();
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch { return; }
+    const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46];
+    let i = 0;
+    const play = () => {
+      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+      o.type = "triangle"; o.frequency.value = notes[i++ % notes.length]; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .05); g.gain.exponentialRampToValueAtTime(.0008, t + .9);
+      o.start(t); o.stop(t + 1);
+    };
+    play(); holdTimer = setInterval(play, 520);
+  }
+  function stopHold() { clearInterval(holdTimer); holdTimer = null; }
+
+  // live audio with the owner (the owner's browser sends the offer)
+  async function ensurePc() {
+    if (pc) return pc;
+    pc = new RTCPeerConnection({ iceServers });
+    try { micStream = micStream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { sys("Microphone blocked. You can type to them below."); }
+    if (micStream) for (const t of micStream.getTracks()) pc.addTrack(t, micStream);
+    pc.ontrack = (e) => { const a = $("remoteAudio"); a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+    pc.onicecandidate = (e) => { if (e.candidate && ws) ws.send(JSON.stringify({ type: "rtc", data: { candidate: e.candidate } })); };
+    pc.onconnectionstatechange = () => { if (pc && pc.connectionState === "failed") sys("Audio couldn't connect on this network. You can keep talking by text."); };
+    return pc;
+  }
+  async function onRtc(data) {
+    try {
+      const p = await ensurePc();
+      if (data.sdp) {
+        await p.setRemoteDescription(data.sdp);
+        for (const c of pendingIce) await p.addIceCandidate(c);
+        pendingIce = [];
+        if (data.sdp.type === "offer") { const ans = await p.createAnswer(); await p.setLocalDescription(ans); ws.send(JSON.stringify({ type: "rtc", data: { sdp: p.localDescription } })); }
+      } else if (data.candidate) { if (p.remoteDescription) await p.addIceCandidate(data.candidate); else pendingIce.push(data.candidate); }
+    } catch {}
+  }
+  function endHuman() {
+    stopHold();
+    if (pc) { pc.close(); pc = null; }
+    if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    pendingIce = []; transfer = "";
+  }
 
   function setInCall(on) {
     callBtn.classList.toggle("on", on); callBtn.setAttribute("aria-label", on ? "End call" : "Start call");
@@ -240,6 +303,8 @@
 
   function say(text) {
     text = text.trim(); if (!text) return;
+    if (transfer === "connected" && ws) { add("you", text); ws.send(JSON.stringify({ type: "chat", text })); return; }
+    if (transfer) return;
     if (!ws || ws.readyState !== 1) { pendingSay = text; if (!ws) start(); return; }
     if (speaking) { stopAudio(); ws.send(JSON.stringify({ type: "interrupt", heard: cynText.slice(0, spokenUpTo) })); }
     add("you", text); turns++; turnsEl.textContent = `${turns} / ${maxTurns} turns`;
@@ -271,12 +336,39 @@
         scroll();
       } else if (m.type === "sms") {
         add("sms", m.body, m.kind === "booking-confirmation" ? "Text message to you" : "Alert to the business owner");
+      } else if (m.type === "transfer") {
+        typing.style.display = "none"; ownerWho = m.who || "the team";
+        if (m.stage === "ringing") {
+          transfer = "ringing"; if (listening) rec.abort();
+          sys(`Cynthia is ringing ${ownerWho}. Please hold…`);
+          if (speaking || audioQueue.length) holdPending = true; else { startHold(); setState("hold", `On hold · ringing ${ownerWho}`); }
+          hint.textContent = "Please hold";
+        } else if (m.stage === "accepted") {
+          transfer = "accepted";
+          sys(`${cap(ownerWho)} picked up. Cynthia is filling them in…`);
+          setState("hold", "On hold · connecting you");
+          navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => { micStream = s; }).catch(() => {});
+        } else if (m.stage === "connected") {
+          transfer = "connected"; holdPending = false; stopHold(); stopAudio();
+          sys(`You're now talking to ${ownerWho}. Just speak, they can hear you.`);
+          $("bizName").textContent = `Connected to ${ownerWho}`;
+          setState("human", `Talking to ${ownerWho}`);
+          micBtn.disabled = true; hint.textContent = "Speak normally, or type below";
+        } else if (m.stage === "failed") {
+          endHuman(); holdPending = false;
+          sys(`${cap(ownerWho)} couldn't pick up. Cynthia is back.`);
+          setState("idle", "On call"); micBtn.disabled = !rec; hint.textContent = rec ? "Speak after Cynthia, or tap the mic" : "Type your message below";
+          autoListen = true;
+        } else if (m.stage === "ended") {
+          endHuman(); sys(`${cap(ownerWho)} ended the call.`);
+        }
+      } else if (m.type === "rtc") { onRtc(m.data);
+      } else if (m.type === "chat") { add("owner", m.text, ownerWho);
       } else if (m.type === "end") {
         typing.style.display = "none";
-        if (m.action === "transfer") sys("Cynthia is putting you through to a person. On a real call, the owner's phone rings now.");
       } else if (m.type === "error") { typing.style.display = "none"; sys(m.message); }
     };
-    ws.onclose = () => { ws = null; typing.style.display = "none"; if (listening) rec.abort(); setInCall(false); };
+    ws.onclose = () => { ws = null; typing.style.display = "none"; if (listening) rec.abort(); endHuman(); holdPending = false; setInCall(false); };
   }
 
   if (rec) {
