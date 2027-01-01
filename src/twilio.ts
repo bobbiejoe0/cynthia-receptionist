@@ -84,6 +84,15 @@ export class TwilioClient implements Messenger {
     return this.outbox.add(msg);
   }
 
+  /** Point the browser-calls TwiML App at this server (the tunnel URL can change between restarts). */
+  async updateVoiceApp(): Promise<void> {
+    if (!this.live || !this.cfg.twilioTwimlAppSid || !this.cfg.publicBaseUrl.startsWith("https://")) return;
+    await this.post(`Applications/${this.cfg.twilioTwimlAppSid}.json`, {
+      VoiceUrl: `${this.cfg.publicBaseUrl}/twilio/client-voice`,
+      VoiceMethod: "POST",
+    });
+  }
+
   /** Outbound call for the "Call me" demo button. Cynthia runs exactly as on an inbound call. */
   async callOut(to: string, profileId: string): Promise<{ sid: string }> {
     if (!this.live) throw new Error("Twilio is not configured (set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER)");

@@ -56,6 +56,11 @@ export function dialTwiml(opts: { say: string; language: string; to: string; cal
   return `<?xml version="1.0" encoding="UTF-8"?><Response><Say${attrs({ language: opts.language })}>${xmlEscape(opts.say)}</Say><Dial${attrs({ callerId: opts.callerId, timeout: "25", action: opts.action })}><Number${attrs({ url: opts.whisperUrl })}>${xmlEscape(opts.to)}</Number></Dial></Response>`;
 }
 
+/** Website caller -> owner's phone. answerOnBridge: the browser hears ringing until the owner takes the call. */
+export function clientDialTwiml(o: { to: string; callerId: string; action: string; whisperUrl: string }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial${attrs({ callerId: o.callerId, timeout: "25", action: o.action, answerOnBridge: "true" })}><Number${attrs({ url: o.whisperUrl })}>${xmlEscape(o.to)}</Number></Dial></Response>`;
+}
+
 /** Played to the owner only, before they are connected: why they are needed, then press 1 to take the call. */
 export function whisperTwiml(o: { language: string; business: string; reason: string; summary: string; caller: string; acceptUrl: string }): string {
   const reasons: Record<string, string> = {

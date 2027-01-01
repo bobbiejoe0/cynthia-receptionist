@@ -97,6 +97,49 @@
     .msg b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; margin-bottom: 3px; }
     .hold .halo { opacity: 1; background: conic-gradient(from 0deg, #6ea8ff, #cfe0ff, #6ea8ff, #2b4f9a, #6ea8ff); animation: spin 6s linear infinite; }
     .human .halo { opacity: 1; background: conic-gradient(from 0deg, #a78bfa, #e3d7ff, #a78bfa, #5b3fb3, #a78bfa); animation: spin 3s linear infinite; }
+    /* ---- talking to a real person ---- */
+    .tv { display: none; width: 100%; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+    .transferring > .tv { display: flex; }
+    .transferring > .avatar-wrap, .transferring > .who, .transferring > .status, .transferring > .controls,
+    .transferring > .hint, .transferring > .settings { display: none; }
+    .tv-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .tv-via { font-size: 12px; font-weight: 700; color: var(--muted); background: #0f1630; border: 1px solid var(--line); padding: 5px 10px; border-radius: 999px; display: inline-flex; gap: 6px; align-items: center; }
+    .tv-via svg { width: 13px; height: 13px; }
+    .tv-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); font-size: 14px; }
+    .connected .tv-timer { color: #d9ccff; }
+    .tv-avatar { position: relative; width: 210px; height: 210px; display: grid; place-items: center; margin: 6px 0 2px; }
+    .tv-ring { position: absolute; inset: 12px; border-radius: 50%; border: 2px solid rgba(243,179,61,.55); animation: pulse 1.5s ease-out infinite; }
+    .tv-ring.r2 { animation-delay: .5s; }
+    .tv-face { width: 160px; height: 160px; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1;
+      background: radial-gradient(circle at 35% 30%, #4a5a92, #222c52 70%); border: 3px solid rgba(243,179,61,.75); box-shadow: 0 18px 50px rgba(0,0,0,.35); transition: border-color .4s, box-shadow .4s; }
+    .tv-face svg { width: 84px; height: 84px; color: #cfd8f7; }
+    .tv-badge { position: absolute; right: 22px; bottom: 18px; z-index: 2; width: 54px; height: 54px; border-radius: 50%; object-fit: cover; object-position: center 20%;
+      border: 3px solid var(--panel); background: #fff; transition: transform .4s, opacity .4s; }
+    .briefing .tv-ring { border-color: rgba(110,168,255,.6); }
+    .briefing .tv-face { border-color: rgba(110,168,255,.85); }
+    .connected .tv-ring { border-color: rgba(167,139,250,.55); animation-duration: 2.4s; }
+    .connected .tv-face { border-color: #a78bfa; box-shadow: 0 0 0 4px rgba(167,139,250,.18), 0 0 46px rgba(167,139,250,.45); }
+    .connected .tv-badge { transform: scale(.7) translate(18px, 10px); opacity: .0; }
+    .tv h2 { margin: 0; font-size: 22px; }
+    .tv-biz { color: var(--muted); font-size: 14px; margin-top: -8px; }
+    .tv-status { font-size: 14px; font-weight: 600; color: #ffd98a; min-height: 20px; }
+    .briefing .tv-status { color: #bcd4ff; } .connected .tv-status { color: #d9ccff; }
+    .tv-steps { list-style: none; padding: 0; margin: 2px 0 0; display: flex; gap: 6px; width: 100%; }
+    .tv-steps li { flex: 1; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6a7599; padding-top: 8px; border-top: 3px solid #263256; transition: all .3s; }
+    .tv-steps li.done { color: var(--brand); border-color: var(--brand); }
+    .tv-steps li.on { color: var(--text); border-color: var(--gold); }
+    .connected .tv-steps li.on { border-color: #a78bfa; }
+    .tv-meter { display: flex; gap: 4px; align-items: center; justify-content: center; height: 34px; }
+    .tv-meter i { width: 5px; height: 5px; border-radius: 3px; background: #3a4670; transition: height .08s; }
+    .connected .tv-meter i { background: #a78bfa; }
+    .tv-controls { display: flex; gap: 22px; justify-content: center; margin-top: 4px; }
+    .tv-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tv-btn .c { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: #1d2850; border: 1px solid var(--line); color: var(--text); transition: background .2s, transform .12s; }
+    .tv-btn:active .c { transform: scale(.94); }
+    .tv-btn svg { width: 24px; height: 24px; }
+    .tv-btn.on .c { background: var(--text); color: #121a30; }
+    .tv-btn.end .c { width: 70px; height: 70px; background: var(--danger); border: 0; box-shadow: 0 12px 30px rgba(229,72,77,.35); color: #fff; }
+    .tv-note { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 2px 6px 0; }
     .sys { align-self: center; color: var(--muted); font-size: 13px; text-align: center; max-width: 90%; }
     .sms { align-self: flex-start; background: #f5f7fb; color: #12172a; border-radius: 16px; max-width: 80%; padding: 12px 14px; font-size: 14px; line-height: 1.45; border-left: 4px solid var(--brand); }
     .sms b { display: block; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #5a6483; margin-bottom: 4px; }
@@ -136,6 +179,26 @@
       </button>
     </div>
     <div class="hint" id="hint">Press the green button to call</div>
+
+    <div class="tv" id="tv" aria-live="polite">
+      <div class="tv-top"><span class="tv-via" id="tvVia"></span><span class="tv-timer" id="tvTimer"></span></div>
+      <div class="tv-avatar">
+        <span class="tv-ring"></span><span class="tv-ring r2"></span>
+        <div class="tv-face"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1.2c0 .4.4.8.8.8h14.4c.4 0 .8-.4.8-.8V19c0-2.8-3.6-5-8-5z"/></svg></div>
+        <img class="tv-badge" src="/cynthia.jpg" alt="Cynthia" />
+      </div>
+      <h2 id="tvName">The team</h2>
+      <div class="tv-biz" id="tvBiz"></div>
+      <div class="tv-status" id="tvStatus"></div>
+      <ol class="tv-steps"><li data-s="ringing">Ringing</li><li data-s="accepted">Briefing</li><li data-s="connected">Connected</li></ol>
+      <div class="tv-meter" id="tvMeter"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="tv-controls">
+        <button class="tv-btn" id="tvMute"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span id="tvMuteLabel">Mute</span></button>
+        <button class="tv-btn end" id="tvEnd"><span class="c"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.1.3-4.6.7v3.1c0 .4-.2.7-.6.9-1 .5-1.9 1.1-2.7 1.8-.2.2-.4.3-.7.3s-.5-.1-.7-.3L.3 13.1A1 1 0 0 1 0 12.4c0-.3.1-.5.3-.7A16.9 16.9 0 0 1 12 7c4.5 0 8.6 1.8 11.7 4.7.2.2.3.4.3.7 0 .3-.1.5-.3.7l-2.4 2.4c-.2.2-.4.3-.7.3s-.5-.1-.7-.3c-.8-.7-1.7-1.3-2.7-1.8-.4-.2-.6-.5-.6-.9V9.7C15.1 9.3 13.6 9 12 9z"/></svg></span><span>End call</span></button>
+        <button class="tv-btn" id="tvChat"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span>Message</span></button>
+      </div>
+      <p class="tv-note" id="tvNote">Cynthia tells them what you need, so you won't have to repeat yourself.</p>
+    </div>
 
     <div class="settings">
       <div><label for="biz">Business</label><select id="biz"></select></div>
@@ -187,6 +250,81 @@
   let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
   fetch("/api/ice").then(r => r.json()).then(j => { if (Array.isArray(j.iceServers) && j.iceServers.length) iceServers = j.iceServers; }).catch(() => {});
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  let transferVia = "console", twDevice = null, twCall = null, tvStart = 0, tvTick = null, meterRaf = null, tvMuted = false;
+  const ICON_PHONE = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>';
+  const ICON_LAPTOP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>';
+
+  // ---- the "talking to a person" screen ----
+  function tv(stage) {
+    const order = ["ringing", "accepted", "connected"], i = order.indexOf(stage);
+    card.classList.add("transferring");
+    card.classList.toggle("briefing", stage === "accepted");
+    card.classList.toggle("connected", stage === "connected");
+    $("tvName").textContent = cap(ownerWho.replace(/^the /i, ""));
+    $("tvBiz").textContent = $("bizName").dataset.biz || "";
+    $("tvVia").innerHTML = transferVia === "phone" ? ICON_PHONE + " Calling their phone" : ICON_LAPTOP + " Owner console";
+    document.querySelectorAll(".tv-steps li").forEach((li, k) => { li.classList.toggle("done", k < i); li.classList.toggle("on", k === i); });
+    const who = ownerWho;
+    $("tvStatus").textContent = stage === "ringing" ? (transferVia === "phone" ? `Ringing ${who}'s phone…` : `Ringing ${who}…`)
+      : stage === "accepted" ? `${cap(who)} picked up. Cynthia is briefing them…`
+      : `You're talking to ${who}`;
+    $("tvNote").textContent = stage === "connected" ? (transferVia === "phone" ? "Speak normally. They're on their phone and already know why you called." : "Speak normally. You can also send a message if the line is poor.")
+      : "Cynthia tells them what you need, so you won't have to repeat yourself.";
+    $("tvChat").style.display = transferVia === "phone" ? "none" : "";
+    if (stage === "connected" && !tvTick) {
+      tvStart = Date.now();
+      tvTick = setInterval(() => { const s = Math.floor((Date.now() - tvStart) / 1000); $("tvTimer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
+    }
+    if (stage !== "connected") $("tvTimer").textContent = "";
+  }
+  function tvHide() {
+    card.classList.remove("transferring", "briefing", "connected");
+    clearInterval(tvTick); tvTick = null; $("tvTimer").textContent = "";
+    cancelAnimationFrame(meterRaf); meterRaf = null; setMeter(0);
+    tvMuted = false; $("tvMute").classList.remove("on"); $("tvMuteLabel").textContent = "Mute";
+  }
+  function setMeter(level) {
+    const bars = $("tvMeter").children, n = bars.length;
+    for (let k = 0; k < n; k++) {
+      const shape = 1 - Math.abs(k - (n - 1) / 2) / ((n - 1) / 2) * .55;
+      const h = 5 + Math.min(1, level * 3) * 29 * shape * (.75 + Math.random() * .25);
+      bars[k].style.height = h.toFixed(1) + "px";
+    }
+  }
+  function meterFromStream(stream) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const an = actx.createAnalyser(); an.fftSize = 512;
+      actx.createMediaStreamSource(stream).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const loop = () => {
+        an.getByteTimeDomainData(buf);
+        let sum = 0; for (const v of buf) { const x = (v - 128) / 128; sum += x * x; }
+        setMeter(Math.sqrt(sum / buf.length)); meterRaf = requestAnimationFrame(loop);
+      };
+      loop();
+    } catch {}
+  }
+
+  // ---- the owner's real phone, through Twilio (the browser places the call) ----
+  function loadScript(src) {
+    return new Promise((res, rej) => {
+      if (window.Twilio && window.Twilio.Device) return res();
+      const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+  }
+  async function startPhoneTransfer(token, transferId) {
+    try {
+      await loadScript("https://cdn.jsdelivr.net/npm/@twilio/voice-sdk@2.19.2/dist/twilio.min.js");
+      twDevice = new Twilio.Device(token, { codecPreferences: ["opus", "pcmu"], logLevel: "error", closeProtection: false });
+      twCall = await twDevice.connect({ params: { transferId } });
+      twCall.on("ringing", () => stopHold());
+      twCall.on("volume", (_inp, out) => setMeter(out));
+      twCall.on("disconnect", () => { twCall = null; });
+      twCall.on("error", () => phoneFailed());
+    } catch { phoneFailed(); }
+  }
+  function phoneFailed() { if (ws && transfer && transfer !== "connected") ws.send(JSON.stringify({ type: "phone-failed" })); }
 
   fetch("/api/demo/info").then(r => r.json()).then(info => {
     for (const p of info.profiles || []) {
@@ -270,7 +408,7 @@
     pc = new RTCPeerConnection({ iceServers });
     try { micStream = micStream || await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { sys("Microphone blocked. You can type to them below."); }
     if (micStream) for (const t of micStream.getTracks()) pc.addTrack(t, micStream);
-    pc.ontrack = (e) => { const a = $("remoteAudio"); a.srcObject = e.streams[0]; a.play().catch(() => {}); };
+    pc.ontrack = (e) => { const a = $("remoteAudio"); a.srcObject = e.streams[0]; a.play().catch(() => {}); meterFromStream(e.streams[0]); };
     pc.onicecandidate = (e) => { if (e.candidate && ws) ws.send(JSON.stringify({ type: "rtc", data: { candidate: e.candidate } })); };
     pc.onconnectionstatechange = () => { if (pc && pc.connectionState === "failed") sys("Audio couldn't connect on this network. You can keep talking by text."); };
     return pc;
@@ -287,7 +425,9 @@
     } catch {}
   }
   function endHuman() {
-    stopHold();
+    stopHold(); tvHide();
+    if (twCall) { try { twCall.disconnect(); } catch {} twCall = null; }
+    if (twDevice) { try { twDevice.destroy(); } catch {} twDevice = null; }
     if (pc) { pc.close(); pc = null; }
     if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
     pendingIce = []; transfer = "";
@@ -303,6 +443,7 @@
 
   function say(text) {
     text = text.trim(); if (!text) return;
+    if (transfer === "connected" && transferVia === "phone") return;
     if (transfer === "connected" && ws) { add("you", text); ws.send(JSON.stringify({ type: "chat", text })); return; }
     if (transfer) return;
     if (!ws || ws.readyState !== 1) { pendingSay = text; if (!ws) start(); return; }
@@ -321,7 +462,7 @@
     ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data);
       if (m.type === "ready") {
-        maxTurns = m.maxTurns; turns = 0; turnsEl.textContent = ""; $("bizName").textContent = m.business;
+        maxTurns = m.maxTurns; turns = 0; turnsEl.textContent = ""; $("bizName").textContent = m.business; $("bizName").dataset.biz = m.business;
         setInCall(true);
         if (m.greeting) { add("cyn", m.greeting); speak(m.greeting); }
         if (pendingSay) { const t = pendingSay; pendingSay = null; setTimeout(() => say(t), 200); }
@@ -339,17 +480,18 @@
       } else if (m.type === "transfer") {
         typing.style.display = "none"; ownerWho = m.who || "the team";
         if (m.stage === "ringing") {
-          transfer = "ringing"; if (listening) rec.abort();
+          transfer = "ringing"; transferVia = m.via || "console"; if (listening) rec.abort(); tv("ringing");
           sys(`Cynthia is ringing ${ownerWho}. Please hold…`);
           if (speaking || audioQueue.length) holdPending = true; else { startHold(); setState("hold", `On hold · ringing ${ownerWho}`); }
           hint.textContent = "Please hold";
         } else if (m.stage === "accepted") {
-          transfer = "accepted";
+          transfer = "accepted"; tv("accepted");
           sys(`${cap(ownerWho)} picked up. Cynthia is filling them in…`);
           setState("hold", "On hold · connecting you");
-          navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => { micStream = s; }).catch(() => {});
+          if (transferVia === "console") navigator.mediaDevices?.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => { micStream = s; }).catch(() => {});
         } else if (m.stage === "connected") {
-          transfer = "connected"; holdPending = false; stopHold(); stopAudio();
+          transfer = "connected"; holdPending = false; stopHold(); stopAudio(); tv("connected");
+          if (transferVia === "phone") { textIn.disabled = true; sendBtn.disabled = true; textIn.placeholder = "You're on a voice call"; }
           sys(`You're now talking to ${ownerWho}. Just speak, they can hear you.`);
           $("bizName").textContent = `Connected to ${ownerWho}`;
           setState("human", `Talking to ${ownerWho}`);
@@ -358,10 +500,12 @@
           endHuman(); holdPending = false;
           sys(`${cap(ownerWho)} couldn't pick up. Cynthia is back.`);
           setState("idle", "On call"); micBtn.disabled = !rec; hint.textContent = rec ? "Speak after Cynthia, or tap the mic" : "Type your message below";
-          autoListen = true;
+          autoListen = true; textIn.disabled = false; sendBtn.disabled = false; textIn.placeholder = "Type a message…";
+          $("bizName").textContent = $("bizName").dataset.biz || "";
         } else if (m.stage === "ended") {
           endHuman(); sys(`${cap(ownerWho)} ended the call.`);
         }
+      } else if (m.type === "voice-token") { startPhoneTransfer(m.token, m.transferId);
       } else if (m.type === "rtc") { onRtc(m.data);
       } else if (m.type === "chat") { add("owner", m.text, ownerWho);
       } else if (m.type === "end") {
@@ -394,7 +538,15 @@
     };
   }
 
-  callBtn.onclick = () => { if (ws) { autoListen = false; ws.send(JSON.stringify({ type: "hangup" })); ws.close(); stopAudio(); } else { autoListen = true; start(); } };
+  $("tvEnd").onclick = () => callBtn.click();
+  $("tvChat").onclick = () => { textIn.focus(); textIn.scrollIntoView({ behavior: "smooth", block: "center" }); };
+  $("tvMute").onclick = () => {
+    tvMuted = !tvMuted;
+    if (twCall) twCall.mute(tvMuted);
+    micStream?.getAudioTracks().forEach(t => t.enabled = !tvMuted);
+    $("tvMute").classList.toggle("on", tvMuted); $("tvMuteLabel").textContent = tvMuted ? "Unmute" : "Mute";
+  };
+  callBtn.onclick = () => { if (ws) { autoListen = false; endHuman(); ws.send(JSON.stringify({ type: "hangup" })); ws.close(); stopAudio(); } else { autoListen = true; start(); } };
   micBtn.onclick = () => { if (!rec) return; if (listening) { autoListen = false; rec.stop(); } else { autoListen = true; if (speaking) stopAudio(); try { rec.start(); } catch {} } };
   sendBtn.onclick = () => { say(textIn.value); textIn.value = ""; textIn.focus(); };
   textIn.onkeydown = (e) => { if (e.key === "Enter") sendBtn.click(); };

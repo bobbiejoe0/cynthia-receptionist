@@ -30,6 +30,10 @@ export interface AppConfig {
   twilioAuthToken: string;
   /** Your Twilio number in E.164, used as caller ID / SMS sender. */
   twilioPhoneNumber: string;
+  /** Browser calls that ring the owner's phone (created by scripts/setup-voice.mjs). */
+  twilioApiKey: string;
+  twilioApiSecret: string;
+  twilioTwimlAppSid: string;
   validateTwilioSignature: boolean;
 
   ownerPhone: string;
@@ -71,6 +75,9 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     twilioAccountSid: env("TWILIO_ACCOUNT_SID"),
     twilioAuthToken: env("TWILIO_AUTH_TOKEN"),
     twilioPhoneNumber: env("TWILIO_PHONE_NUMBER"),
+    twilioApiKey: env("TWILIO_API_KEY"),
+    twilioApiSecret: env("TWILIO_API_SECRET"),
+    twilioTwimlAppSid: env("TWILIO_TWIML_APP_SID"),
     validateTwilioSignature: bool("VALIDATE_TWILIO_SIGNATURE", true),
 
     ownerPhone: env("OWNER_PHONE"),

@@ -18,6 +18,11 @@ if (cfg.publicBaseUrl) {
 if (!twilioConfigured(cfg)) console.log("  Twilio credentials missing - SMS runs in dry-run mode (see data/outbox.json).");
 if (!cfg.llmApiKey) console.log("  LLM_API_KEY missing - callers hear the greeting, then a polite callback message (owner alerted once per call).");
 
+ada.ctx.twilio
+  .updateVoiceApp()
+  .then(() => cfg.twilioTwimlAppSid && console.log("  browser -> owner phone transfers: ready"))
+  .catch((err) => console.warn("  could not update the TwiML App voice URL:", (err as Error).message));
+
 const shutdown = () => ada.close().then(() => process.exit(0));
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);

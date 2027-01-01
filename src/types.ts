@@ -57,6 +57,8 @@ export interface BusinessProfile {
     /** Optional per-business number. Falls back to OWNER_PHONE env. */
     ownerPhone?: string;
     ownerLabel?: string;
+    /** Website calls: "console-first" (default) rings the owner console if someone is online, else the owner's phone; "phone" always rings the phone. */
+    webTransfer?: "console-first" | "phone";
   };
   /** Extra words to help speech recognition (service names, staff names). */
   speechHints?: string[];

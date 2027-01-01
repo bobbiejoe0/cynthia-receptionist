@@ -10,11 +10,11 @@ import { Calendar } from "./calendar.js";
 import { TwilioClient, validateTwilioSignature } from "./twilio.js";
 import { OpenAICompatibleLlm, type LlmClient } from "./agent/llm.js";
 import type { CallSession, HandoffData } from "./agent/session.js";
-import { connectTwiml, dialTwiml, sayTwiml, whisperTwiml } from "./twiml.js";
+import { clientDialTwiml, connectTwiml, dialTwiml, sayTwiml, whisperTwiml } from "./twiml.js";
 import { handleRelaySocket } from "./relay.js";
 import { handleWebCallSocket, WebCallLimiter } from "./webcall.js";
 import { synthesize, TtsLimiter, TTS_VOICES } from "./tts.js";
-import { OwnerHub } from "./ownerhub.js";
+import { OwnerHub, type CallerLink } from "./ownerhub.js";
 import { validateProfile } from "./profile.js";
 import type { BusinessProfile } from "./types.js";
 
@@ -29,7 +29,21 @@ export interface AppContext {
   /** Owners online in the owner console, for live transfers from browser calls. */
   owners: OwnerHub;
   /** Phone transfers waiting for the owner to accept (whisper briefing), by caller CallSid. */
-  handoffs: Map<string, { business: string; reason: string; summary: string; caller: string; accepted: boolean; at: number }>;
+  handoffs: Map<string, Handoff>;
+}
+
+/** A transfer waiting for the owner to answer their phone and press 1 after the briefing. */
+export interface Handoff {
+  business: string;
+  reason: string;
+  summary: string;
+  caller: string;
+  accepted: boolean;
+  at: number;
+  /** Website caller's side, when the transfer started from a browser call. */
+  link?: CallerLink;
+  ownerPhone?: string;
+  profileId?: string;
 }
 
 export interface CreateAppOptions {
@@ -134,6 +148,8 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     const p = profileFor(req);
     const call = String(req.query.call ?? "");
     const h = ctx.handoffs.get(call);
+    // website caller: show "picked up, Cynthia is briefing them"
+    h?.link?.accepted();
     res.type("text/xml");
     res.send(
       whisperTwiml({
@@ -153,8 +169,39 @@ export function createApp(cfg: AppConfig, opts: CreateAppOptions = {}) {
     res.type("text/xml");
     if (String(req.body.Digits ?? "") === "1" && h) {
       h.accepted = true;
+      h.link?.connected();
       // an empty response ends the whisper and bridges the two calls
       return res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Say${p?.language ? ` language="${p.language}"` : ""}>Connecting you now.</Say></Response>`);
+    }
+    res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
+  });
+
+  // A website caller's browser (Twilio Voice SDK) asks to be put through to the owner's phone.
+  app.post("/twilio/client-voice", twilioAuth, (req, res) => {
+    res.type("text/xml");
+    const id = String(req.body.transferId ?? "");
+    const h = ctx.handoffs.get(id);
+    if (!h || !h.link || !h.ownerPhone || Date.now() - h.at > 5 * 60_000)
+      return res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
+    res.send(
+      clientDialTwiml({
+        to: h.ownerPhone,
+        callerId: cfg.twilioPhoneNumber,
+        action: `${cfg.publicBaseUrl}/twilio/client-dial-status?t=${encodeURIComponent(id)}`,
+        whisperUrl: `${cfg.publicBaseUrl}/twilio/whisper?call=${encodeURIComponent(id)}&profile=${encodeURIComponent(h.profileId ?? "")}`,
+      }),
+    );
+  });
+
+  app.post("/twilio/client-dial-status", twilioAuth, (req, res) => {
+    res.type("text/xml");
+    const id = String(req.query.t ?? "");
+    const h = ctx.handoffs.get(id);
+    ctx.handoffs.delete(id);
+    const status = String(req.body.DialCallStatus ?? "");
+    if (h?.link) {
+      if (h.accepted && (status === "completed" || status === "answered")) h.link.ownerLeft();
+      else h.link.failed("no-answer");
     }
     res.send(`<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`);
   });

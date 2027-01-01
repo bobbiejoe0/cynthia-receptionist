@@ -156,3 +156,91 @@ test("phone transfer: owner hears a briefing and presses 1 to take the call", ()
   assert.match(w, /bill &amp; wants a refund/);
   assert.match(w, /Press 1 to take the call/);
 });
+
+test("website caller -> owner's real phone: token, dial with briefing, press 1, connected, ended", async () => {
+  const { default: crypto } = await import("node:crypto");
+  const env = testEnv({
+    twilioAccountSid: "ACtest",
+    twilioAuthToken: "tok",
+    twilioPhoneNumber: "+15005550006",
+    twilioApiKey: "SKtest",
+    twilioApiSecret: "key-secret",
+    twilioTwimlAppSid: "APtest",
+    validateTwilioSignature: false,
+  });
+  const fakeFetch = (async () => new Response(JSON.stringify({ sid: "SMfake" }), { status: 201 })) as unknown as typeof fetch;
+  const llm = new ScriptedLlm([{ text: "Tunde wants to discuss a refund for his last visit.", toolCalls: [] }]);
+  const app = createApp(env.cfg, { clock: env.clock, llm, fetchImpl: fakeFetch });
+  const port = await app.listen(0);
+  const base = `http://127.0.0.1:${port}`;
+  const post = (path: string, form: Record<string, string>) =>
+    fetch(base + path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) }).then((r) => r.text());
+
+  const caller = client(`ws://127.0.0.1:${port}/web-call`);
+  await caller.open;
+  caller.send({ type: "start", profileId: "oakwood-dental" });
+  await caller.waitFor((m) => m.type === "ready");
+  caller.send({ type: "say", text: "Can I speak to a real person?" });
+
+  // nobody on the console, so Cynthia rings the owner's phone
+  await caller.waitFor((m) => m.type === "transfer" && m.stage === "ringing" && m.via === "phone");
+  const tok = await caller.waitFor((m) => m.type === "voice-token");
+  const [h, p, sig] = tok.token.split(".");
+  assert.equal(sig, crypto.createHmac("sha256", "key-secret").update(`${h}.${p}`).digest("base64url"));
+  const claims = JSON.parse(Buffer.from(p, "base64url").toString());
+  assert.equal(claims.iss, "SKtest");
+  assert.equal(claims.sub, "ACtest");
+  assert.equal(claims.grants.voice.outgoing.application_sid, "APtest");
+
+  // the browser's call reaches Twilio, which asks us what to do
+  const dial = await post("/twilio/client-voice", { transferId: tok.transferId, From: "client:web" });
+  assert.match(dial, /answerOnBridge="true"/);
+  assert.match(dial, /<Number url="https:\/\/ada\.example\.test\/twilio\/whisper\?call=T[0-9a-f]+&amp;profile=oakwood-dental">\+15550000001<\/Number>/);
+
+  // owner answers: hears the briefing (the caller sees "briefing"), presses 1
+  await new Promise((r) => setTimeout(r, 50));
+  const whisper = await post(`/twilio/whisper?call=${tok.transferId}&profile=oakwood-dental`, {});
+  assert.match(whisper, /they asked to speak to a person/);
+  assert.match(whisper, /refund/);
+  await caller.waitFor((m) => m.type === "transfer" && m.stage === "accepted");
+  await post(`/twilio/whisper-accept?call=${tok.transferId}&profile=oakwood-dental`, { Digits: "1" });
+  await caller.waitFor((m) => m.type === "transfer" && m.stage === "connected");
+
+  // the call ends
+  await post(`/twilio/client-dial-status?t=${tok.transferId}`, { DialCallStatus: "completed" });
+  await caller.waitFor((m) => m.type === "transfer" && m.stage === "ended");
+
+  await app.close();
+  env.cleanup();
+});
+
+test("website caller -> owner's phone not answered: Cynthia comes back", async () => {
+  const env = testEnv({
+    twilioAccountSid: "ACtest",
+    twilioAuthToken: "tok",
+    twilioPhoneNumber: "+15005550006",
+    twilioApiKey: "SKtest",
+    twilioApiSecret: "key-secret",
+    twilioTwimlAppSid: "APtest",
+    validateTwilioSignature: false,
+  });
+  const fakeFetch = (async () => new Response(JSON.stringify({ sid: "SMfake" }), { status: 201 })) as unknown as typeof fetch;
+  const app = createApp(env.cfg, { clock: env.clock, llm: new ScriptedLlm([]), fetchImpl: fakeFetch });
+  const port = await app.listen(0);
+  const caller = client(`ws://127.0.0.1:${port}/web-call`);
+  await caller.open;
+  caller.send({ type: "start", profileId: "oakwood-dental" });
+  await caller.waitFor((m) => m.type === "ready");
+  caller.send({ type: "say", text: "I want to talk to a human" });
+  const tok = await caller.waitFor((m) => m.type === "voice-token");
+  await fetch(`http://127.0.0.1:${port}/twilio/client-dial-status?t=${tok.transferId}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ DialCallStatus: "no-answer" }),
+  });
+  await caller.waitFor((m) => m.type === "transfer" && m.stage === "failed");
+  await caller.waitFor((m) => m.type === "text" && /couldn't pick up/.test(m.token));
+  caller.ws.close();
+  await app.close();
+  env.cleanup();
+});

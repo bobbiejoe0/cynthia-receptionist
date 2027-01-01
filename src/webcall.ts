@@ -7,6 +7,20 @@ import type { Messenger } from "./twilio.js";
 import type { OutboxMessage } from "./types.js";
 import { welcomeGreeting } from "./twiml.js";
 import type { CallerLink } from "./ownerhub.js";
+import type { BusinessProfile } from "./types.js";
+import { voiceAccessToken, voiceClientConfigured } from "./voicetoken.js";
+import { isOpenNow } from "./agent/session.js";
+
+/** Can a website caller be put through to the owner's real phone right now? (Twilio set up, number known, open hours) */
+export function phoneTransferReady(ctx: AppContext, p: BusinessProfile): boolean {
+  return (
+    voiceClientConfigured(ctx.cfg) &&
+    ctx.cfg.publicBaseUrl.startsWith("https://") &&
+    Boolean(p.handover.ownerPhone || ctx.cfg.ownerPhone) &&
+    p.handover.mode === "transfer" &&
+    isOpenNow(p, ctx.clock())
+  );
+}
 
 /**
  * "Talk to Cynthia" in the browser. The page does speech-to-text and text-to-speech
@@ -82,6 +96,7 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
   let flush: NodeJS.Timeout | undefined;
   /** Warm transfer in progress (ringing the owner or talking to them). */
   let transferId: string | null = null;
+  let transferVia: "console" | "phone" = "console";
   let human = false;
 
   const send = (msg: object) => {
@@ -128,12 +143,15 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
             send({ type: "transfer", stage: "connected", who });
           },
           failed: (why) => {
+            if (!transferId) return;
             transferId = null;
+            human = false;
             send({ type: "transfer", stage: "failed", who });
             session?.transferFailed(why);
             bumpIdle();
           },
           ownerLeft: () => {
+            if (!transferId) return;
             transferId = null;
             human = false;
             send({ type: "transfer", stage: "ended", who });
@@ -165,9 +183,42 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
           clock: ctx.clock,
           send: relay,
           call: { callSid, from: "", to: "web", direction: "web" },
-          transferAvailable: () => ctx.owners.isOnline(),
+          transferAvailable: () => ctx.owners.isOnline() || phoneTransferReady(ctx, profile),
           onTransfer: (reason, summary, briefing) => {
             const rec = session!.record;
+            const preferPhone = profile.handover.webTransfer === "phone";
+            if ((preferPhone || !ctx.owners.isOnline()) && phoneTransferReady(ctx, profile)) {
+              // ring the owner's real phone: the caller's browser dials through Twilio and is bridged after the briefing
+              const id = `T${crypto.randomUUID().replace(/-/g, "")}`;
+              ctx.handoffs.set(id, {
+                business: profile.name,
+                reason,
+                summary,
+                caller: rec.from,
+                accepted: false,
+                at: Date.now(),
+                link,
+                ownerPhone: profile.handover.ownerPhone || ctx.cfg.ownerPhone,
+                profileId: profile.id,
+              });
+              transferId = id;
+              transferVia = "phone";
+              bumpIdle();
+              send({ type: "transfer", stage: "ringing", via: "phone", who });
+              send({ type: "voice-token", token: voiceAccessToken(ctx.cfg, `web-${callSid.slice(3, 19)}`), transferId: id });
+              void briefing.then((s) => {
+                const h = ctx.handoffs.get(id);
+                if (h) h.summary = s;
+              });
+              // the browser never managed to place the call
+              setTimeout(() => {
+                if (transferId === id && !human && !ctx.handoffs.get(id)?.accepted) {
+                  ctx.handoffs.delete(id);
+                  link.failed("no-answer");
+                }
+              }, 60_000).unref?.();
+              return;
+            }
             const id = ctx.owners.ring(
               {
                 business: profile.name,
@@ -187,14 +238,23 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
               return;
             }
             transferId = id;
+            transferVia = "console";
             bumpIdle();
-            send({ type: "transfer", stage: "ringing", who });
+            send({ type: "transfer", stage: "ringing", via: "console", who });
             void briefing.then((s) => transferId === id && ctx.owners.briefing(id, s));
           },
         });
         ctx.sessions.set(callSid, session);
         send({ type: "ready", business: profile.name, maxTurns: WEB_MAX_TURNS, greeting: welcomeGreeting(profile) });
         console.log(`[webcall] ${callSid} started (${profile.id})`);
+        break;
+      }
+      case "phone-failed": {
+        // the caller's browser could not place the call to the owner's phone (no mic, blocked, SDK error)
+        if (transferVia !== "phone" || !transferId || human) return;
+        const h = ctx.handoffs.get(transferId);
+        ctx.handoffs.delete(transferId);
+        h?.link?.failed("no-answer");
         break;
       }
       case "rtc": {
@@ -249,7 +309,8 @@ export function handleWebCallSocket(ctx: AppContext, ws: WebSocket, req: Incomin
   ws.on("close", () => {
     if (idle) clearTimeout(idle);
     if (flush) clearTimeout(flush);
-    if (transferId) ctx.owners.callerLeft(transferId);
+    if (transferId && transferVia === "phone") ctx.handoffs.delete(transferId);
+    else if (transferId) ctx.owners.callerLeft(transferId);
     const s = session;
     if (!s) return;
     void s.finalize().finally(() => ctx.sessions.delete(s.record.callSid));
