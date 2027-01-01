@@ -35,7 +35,7 @@ export const TOOL_SPECS: ToolSpec[] = [
           date: { type: "string", description: "YYYY-MM-DD" },
           time: { type: "string", description: "HH:MM 24h" },
           customer_name: { type: "string" },
-          customer_phone: { type: "string", description: "Only if different from the number they are calling from" },
+          customer_phone: { type: "string", description: "The number to text the confirmation to. Required when the caller's number is unknown (always pass what the caller told you); otherwise only if they want a different number" },
         },
         required: ["service_id", "date", "time", "customer_name"],
       },
@@ -136,7 +136,9 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
       };
     }
     case "book_appointment": {
-      const phone = String(args.customer_phone || ctx.callerNumber || "");
+      // a caller ID that isn't a phone number (e.g. a browser call) can't receive the confirmation text
+      const callerId = /^\+?[0-9 ()-]{7,20}$/.test(ctx.callerNumber || "") ? ctx.callerNumber : "";
+      const phone = String(args.customer_phone || callerId || "").trim();
       const res = ctx.calendar.book(p, {
         serviceId: String(args.service_id ?? ""),
         date: String(args.date ?? ""),
@@ -145,7 +147,10 @@ export async function runTool(name: string, rawArgs: string, ctx: ToolContext): 
         customerPhone: phone,
         callSid: ctx.callSid,
       });
-      if (!res.ok) return { result: { booked: false, error: res.error, alternatives: res.alternatives }, effect: { kind: "none" } };
+      if (!res.ok) {
+        console.warn("[book] refused:", res.error, JSON.stringify({ ...args, phone }));
+        return { result: { booked: false, error: res.error, alternatives: res.alternatives }, effect: { kind: "none" } };
+      }
       const sms = await ctx.messenger.sendSms(phone, bookingSms(p, res.booking), "booking-confirmation");
       ctx.onBooked(res.booking);
       const service = p.services.find((s) => s.id === res.booking.serviceId);

@@ -305,6 +305,13 @@ export class CallSession {
   }
 
   /** Called when the WebSocket closes. Saves the call and sends the owner a summary. */
+  /** For callers without caller ID (browser calls): use the number they said, like caller ID on a phone call. */
+  setCallerNumber(number: string): void {
+    if (this.d.call.from) return;
+    this.d.call.from = number;
+    this.record.from = number;
+  }
+
   async finalize(): Promise<void> {
     if (this.finalized) return;
     this.finalized = true;
